@@ -586,12 +586,13 @@ function ticketRows(rows) {
   const column = pattern => header.findIndex(value => pattern.test(String(value).trim()));
   const ticket = column(/^ticket\s*id$/i);
   const pacs = column(/^pacs\s*name$/i);
+  const moduleIndex = column(/^module$/i);
   const status = column(/^status$/i);
   const subject = column(/^subject$/i);
-  if ([ticket, pacs, status, subject].some(index => index < 0)) return rows;
-  return [["Ticket ID", "PACS Name", "Status"], ...rows.slice(1)
+  if ([ticket, pacs, moduleIndex, status, subject].some(index => index < 0)) return rows;
+  return [["Ticket ID", "PACS Name", "Module", "Status"], ...rows.slice(1)
     .filter(row => String(row[ticket] || "").trim())
-    .map(row => Object.assign([row[ticket], row[pacs], row[status]], { subject: row[subject] }))];
+    .map(row => Object.assign([row[ticket], row[pacs], row[moduleIndex], row[status]], { subject: row[subject] }))];
 }
 
 function eodBucketFor(days) {
