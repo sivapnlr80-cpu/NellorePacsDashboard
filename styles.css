@@ -181,6 +181,7 @@ main { width: 100%; max-width: 760px; margin: 0 auto; padding: 14px; }
 #snapshotCanvas {
   display: block; width: 100%; height: auto; margin-top: 12px; border: 1px solid #d7e5da;
   border-radius: 14px; box-shadow: 0 8px 24px rgba(15,45,24,.14); background: #eef5f0;
+  min-width: 0; image-rendering: auto;
 }
 .snapshot-actions { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
 .snapshot-actions span { color: var(--muted); font-size: 10px; }

@@ -225,13 +225,13 @@ function renderSnapshot() {
   ctx.fillStyle = "#fff"; ctx.fillRect(360, 0, 360, 9);
   ctx.fillStyle = "#138808"; ctx.fillRect(720, 0, 360, 9);
   ctx.fillStyle = "#eaf8ee";
-  ctx.font = "700 24px Arial";
+  ctx.font = "700 30px Arial";
   ctx.fillText("COOPERATION DEPARTMENT • SPSR NELLORE DISTRICT", 48, 64);
   ctx.fillStyle = "#fff";
-  ctx.font = "800 52px Arial";
+  ctx.font = "800 60px Arial";
   ctx.fillText("VOTER & e-KYC PROGRESS", 48, 132);
   ctx.fillStyle = "#fff7c2";
-  ctx.font = "800 28px Arial";
+  ctx.font = "800 34px Arial";
   ctx.fillText(`${scope === "district" ? "DISTRICT" : `${scope.toUpperCase()} DIVISION`} • ${sum.n} PACS • AS ON ${dash.date}`, 48, 182);
 
   values.forEach((item, index) => {
@@ -244,50 +244,50 @@ function renderSnapshot() {
     ctx.fill();
     ctx.shadowColor = "transparent";
     ctx.fillStyle = item[3];
-    ctx.font = "800 18px Arial";
+    ctx.font = "800 23px Arial";
     ctx.fillText(item[0], x + 24, 312);
     ctx.fillStyle = "#17261b";
     ctx.font = "800 42px Arial";
     ctx.fillText(item[1], x + 24, 365);
     ctx.fillStyle = "#5f7064";
-    ctx.font = "600 19px Arial";
+    ctx.font = "600 23px Arial";
     ctx.fillText(item[2], x + 24, 401);
   });
 
   roundedRect(ctx, 36, 464, 1008, 280, 22);
   ctx.fillStyle = "#fff"; ctx.fill();
-  ctx.fillStyle = "#33473b"; ctx.font = "800 22px Arial"; ctx.fillText("DIVISION COMPARISON", 64, 510);
+  ctx.fillStyle = "#33473b"; ctx.font = "800 28px Arial"; ctx.fillText("DIVISION COMPARISON", 64, 510);
   (scope === "district" ? ["Nellore", "Kavali"] : [scope]).forEach((name, index) => {
     const division = dash.div[name];
     const y = 570 + index * 82;
-    ctx.fillStyle = "#17261b"; ctx.font = "800 27px Arial"; ctx.fillText(name, 64, y);
-    ctx.fillStyle = "#65746a"; ctx.font = "600 18px Arial"; ctx.fillText(`${division.reported}/${division.n} reported`, 64, y + 27);
+    ctx.fillStyle = "#17261b"; ctx.font = "800 32px Arial"; ctx.fillText(name, 64, y);
+    ctx.fillStyle = "#65746a"; ctx.font = "600 23px Arial"; ctx.fillText(`${division.reported}/${division.n} reported`, 64, y + 32);
     const pct = percentage(division.v[4] + division.v[5], division.v[0] + division.v[1]);
     roundedRect(ctx, 300, y - 18, 650, 24, 12); ctx.fillStyle = "#e5eee8"; ctx.fill();
     roundedRect(ctx, 300, y - 18, Math.max(12, 650 * pct / 100), 24, 12); ctx.fillStyle = "#16a34a"; ctx.fill();
-    ctx.fillStyle = "#17261b"; ctx.font = "800 20px Arial"; ctx.textAlign = "right"; ctx.fillText(`${pct}%`, 1018, y + 2); ctx.textAlign = "left";
+    ctx.fillStyle = "#17261b"; ctx.font = "800 25px Arial"; ctx.textAlign = "right"; ctx.fillText(`${pct}%`, 1018, y + 4); ctx.textAlign = "left";
   });
 
   roundedRect(ctx, 36, 780, 1008, 430, 22);
   ctx.fillStyle = "#fff"; ctx.fill();
-  ctx.fillStyle = "#33473b"; ctx.font = "800 22px Arial"; ctx.fillText("NEEDS ATTENTION • LOWEST e-KYC %", 64, 828);
+  ctx.fillStyle = "#33473b"; ctx.font = "800 27px Arial"; ctx.fillText("NEEDS ATTENTION • LOWEST e-KYC %", 64, 828);
   rows.slice(0, 8).forEach((row, index) => {
     const y = 864 + index * 40;
-    ctx.fillStyle = "#17261b"; ctx.font = "600 18px Arial";
+    ctx.fillStyle = "#17261b"; ctx.font = "600 22px Arial";
     ctx.fillText(row.name.replace(/\s*(PACS|C\.A\.C\.S)\s*$/i, "").slice(0, 34), 64, y);
     roundedRect(ctx, 500, y - 18, 430, 18, 9); ctx.fillStyle = "#e5eee8"; ctx.fill();
     roundedRect(ctx, 500, y - 18, Math.max(12, 430 * row.pct / 100), 18, 9);
     ctx.fillStyle = row.pct >= 50 ? "#f59e0b" : "#e14b55"; ctx.fill();
-    ctx.fillStyle = "#17261b"; ctx.font = "800 18px Arial"; ctx.textAlign = "right"; ctx.fillText(`${row.pct}%`, 1018, y - 2); ctx.textAlign = "left";
+    ctx.fillStyle = "#17261b"; ctx.font = "800 22px Arial"; ctx.textAlign = "right"; ctx.fillText(`${row.pct}%`, 1018, y - 2); ctx.textAlign = "left";
   });
 
   roundedRect(ctx, 36, 1248, 1008, 190, 22);
   ctx.fillStyle = "#fff"; ctx.fill();
-  ctx.fillStyle = "#b42335"; ctx.font = "800 22px Arial"; ctx.fillText(`PENDING REPORTS • ${pending.length}`, 64, 1296);
-  ctx.fillStyle = "#4f5f54"; ctx.font = "600 18px Arial";
+  ctx.fillStyle = "#b42335"; ctx.font = "800 28px Arial"; ctx.fillText(`PENDING REPORTS • ${pending.length}`, 64, 1296);
+  ctx.fillStyle = "#4f5f54"; ctx.font = "600 22px Arial";
   const pendingText = pending.length ? pending.slice(0, 8).join(", ") + (pending.length > 8 ? ` +${pending.length - 8} more` : "") : "All PACS have reported";
   ctx.fillText(pendingText.slice(0, 94), 64, 1340);
-  ctx.fillStyle = "#33473b"; ctx.font = "700 20px Arial";
+  ctx.fillStyle = "#33473b"; ctx.font = "700 24px Arial";
   ctx.fillText("SPSR NELLORE DISTRICT • PACS DASHBOARD", 64, 1460);
 }
 
