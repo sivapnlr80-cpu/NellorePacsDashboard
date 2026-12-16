@@ -651,7 +651,26 @@ function init() {
       localStorage.setItem(NOTIFICATION_KEY, "1");
       updateNotificationButton();
       scheduleDailyNotification();
-      showMessage("Daily 6:30 PM notification enabled. Keep the installed app open or running for delivery.");
+      const background = await enableBackgroundCapability();
+      if (state.installPrompt) {
+        try {
+          state.installPrompt.prompt();
+          const choice = await state.installPrompt.userChoice;
+          if (choice.outcome === "accepted") {
+            state.installPrompt = null;
+            $("installButton").hidden = true;
+            showMessage("Installed. Notification and supported background syncing are enabled.");
+          } else {
+            showMessage("Notification enabled, but installation was cancelled. Press the button again to install.");
+          }
+        } catch (error) {
+          showMessage(`Notification enabled. Use the + button to finish installation. (${error.message})`);
+        }
+      } else {
+        showMessage(background === "supported"
+          ? "Notification and background syncing enabled. App is ready; use Add to Home Screen if installation is not automatic."
+          : "Notification enabled. Use Add to Home Screen to install; keep the app running for the exact 6:30 PM alert.");
+      }
     } else {
       localStorage.removeItem(NOTIFICATION_KEY);
       updateNotificationButton();
