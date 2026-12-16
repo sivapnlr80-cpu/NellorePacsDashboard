@@ -339,6 +339,25 @@ function updateNotificationButton() {
   $("notificationButton").classList.toggle("enabled", enabled);
 }
 
+async function enableBackgroundCapability() {
+  let background = "running";
+  try {
+    if (navigator.storage && navigator.storage.persist) {
+      await navigator.storage.persist();
+    }
+    const registration = await navigator.serviceWorker.ready;
+    if ("periodicSync" in registration) {
+      await registration.periodicSync.register("pacs-daily-progress", {
+        minInterval: 12 * 60 * 60 * 1000
+      });
+      background = "supported";
+    }
+  } catch (error) {
+    console.warn("Background sync is unavailable:", error);
+  }
+  return background;
+}
+
 function snapshotBlob() {
   renderSnapshot();
   return new Promise(resolve => $("snapshotCanvas").toBlob(resolve, "image/png"));
@@ -723,21 +742,29 @@ function init() {
   });
   $("installButton").addEventListener("click", async () => {
     if (!state.installPrompt) return;
-    let notificationPermission = "default";
-    if ("Notification" in window) {
-      notificationPermission = await Notification.requestPermission();
-      if (notificationPermission === "granted") localStorage.setItem(NOTIFICATION_KEY, "1");
+    if (!("Notification" in window)) {
+      showMessage("Notification permission is required before installing this app.", true);
+      return;
     }
+    const notificationPermission = await Notification.requestPermission();
+    if (notificationPermission !== "granted") {
+      showMessage("Installation stopped. Allow notifications, then press Install again.", true);
+      return;
+    }
+    localStorage.setItem(NOTIFICATION_KEY, "1");
     state.installPrompt.prompt();
     const choice = await state.installPrompt.userChoice;
-    state.installPrompt = null;
-    $("installButton").hidden = true;
     if (choice.outcome === "accepted" && notificationPermission === "granted") {
+      state.installPrompt = null;
+      $("installButton").hidden = true;
       updateNotificationButton();
       scheduleDailyNotification();
-      showMessage("App installed. Daily 6:30 PM notifications are enabled.");
-    } else if (choice.outcome === "accepted") {
-      showMessage("App installed. Notification permission was not granted; use the notification button to enable it.");
+      const background = await enableBackgroundCapability();
+      showMessage(background === "supported"
+        ? "App installed. Notifications and supported background syncing are enabled."
+        : "App installed. Notifications are enabled; on this device keep the app running for the 6:30 PM alert.");
+    } else {
+      showMessage("Installation was cancelled. You can press Install again.");
     }
   });
   window.addEventListener("appinstalled", () => {
@@ -746,6 +773,7 @@ function init() {
       localStorage.setItem(NOTIFICATION_KEY, "1");
       updateNotificationButton();
       scheduleDailyNotification();
+      enableBackgroundCapability();
     }
   });
   updateNotificationButton();

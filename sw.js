@@ -1,4 +1,5 @@
-const CACHE_NAME = "pacs-dashboard-v21";
+const CACHE_NAME = "pacs-dashboard-v22";
+const DASHBOARD_API = "https://script.google.com/macros/s/AKfycbyP76tfLHwEEQFjD7PbMl5AntE7Ve2dWr5NElHurIDS_DLeUh9wAYLoDgB_sqM-dQlJ/exec?api=dashboard";
 const SHELL = ["./", "./index.html", "./styles.css", "./app.js", "./manifest.webmanifest",
   "./assets/sahakar-brand.png", "./icons/icon-192.png", "./icons/icon-512.png"];
 
@@ -32,3 +33,28 @@ self.addEventListener("notificationclick", event => {
     return existing ? existing.focus() : clients.openWindow("./");
   }));
 });
+
+self.addEventListener("periodicsync", event => {
+  if (event.tag !== "pacs-daily-progress") return;
+  event.waitUntil(sendBackgroundProgress());
+});
+
+async function sendBackgroundProgress() {
+  const response = await fetch(DASHBOARD_API, { cache: "no-store" });
+  if (!response.ok) throw new Error("Dashboard refresh failed");
+  const payload = await response.json();
+  const dash = payload.dashboard;
+  const nellore = dash.div.Nellore;
+  const kavali = dash.div.Kavali;
+  const complete = dash.district.reported === dash.district.n;
+  const body = complete
+    ? "eKYC format uploaded successfully. You can check progress."
+    : `Nellore: ${nellore.reported}/${nellore.n} uploaded, ${nellore.n - nellore.reported} pending. Kavali: ${kavali.reported}/${kavali.n} uploaded, ${kavali.n - kavali.reported} pending.`;
+  await self.registration.showNotification("SPSR Nellore PACS progress", {
+    body,
+    icon: "icons/icon-192.png",
+    badge: "icons/icon-192.png",
+    tag: "pacs-daily-progress",
+    data: { url: "./" }
+  });
+}
