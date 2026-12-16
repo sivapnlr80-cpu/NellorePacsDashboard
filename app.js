@@ -463,7 +463,7 @@ async function renderDashboardOperationsKpis() {
     $("eodDashboardDetail").textContent = `${percentage(upToDate, knownDays.length)}% up to date`;
     $("eodDashboardMeter").style.width = `${percentage(upToDate, knownDays.length)}%`;
     $("auditDashboardValue").textContent = auditDone;
-    $("auditDashboardDetail").textContent = `${body.length} PACS audit records`;
+    $("auditDashboardDetail").textContent = "Out of 72 ePACS";
     $("auditDashboardMeter").style.width = `${percentage(auditDone, body.length)}%`;
     $("ticketsDashboardValue").textContent = tickets;
     $("ticketsDashboardDetail").textContent = "EOD & ticket records";

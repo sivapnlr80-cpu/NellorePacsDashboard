@@ -1,4 +1,4 @@
-const CACHE_NAME = "pacs-dashboard-v17";
+const CACHE_NAME = "pacs-dashboard-v18";
 const SHELL = ["./", "./index.html", "./styles.css", "./app.js", "./manifest.webmanifest",
   "./assets/sahakar-brand.png", "./icons/icon-192.png", "./icons/icon-512.png"];
 
