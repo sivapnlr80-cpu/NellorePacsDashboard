@@ -782,8 +782,12 @@ function init() {
     });
   });
   document.querySelectorAll("[data-nav]").forEach(button => button.addEventListener("click", () => {
-    document.querySelectorAll("[data-nav]").forEach(item => item.classList.remove("active"));
+    document.querySelectorAll("[data-nav]").forEach(item => {
+      item.classList.remove("active");
+      item.removeAttribute("aria-current");
+    });
     button.classList.add("active");
+    button.setAttribute("aria-current", "page");
     if (button.dataset.nav === "top") {
       showScreen("dashboard");
       window.scrollTo({ top: 0, behavior: "smooth" });
