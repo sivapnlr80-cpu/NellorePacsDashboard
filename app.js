@@ -810,30 +810,17 @@ function init() {
   });
   $("installButton").addEventListener("click", async () => {
     if (!state.installPrompt) return;
-    if (!("Notification" in window)) {
-      showMessage("Notification permission is required before installing this app.", true);
-      return;
-    }
-    const notificationPermission = await Notification.requestPermission();
-    if (notificationPermission !== "granted") {
-      showMessage("Installation stopped. Allow notifications, then press Install again.", true);
-      return;
-    }
     if (window.matchMedia("(min-width: 800px)").matches) {
       localStorage.setItem(DESKTOP_INSTALL_KEY, "1");
+    } else {
+      localStorage.removeItem(DESKTOP_INSTALL_KEY);
     }
-    localStorage.setItem(NOTIFICATION_KEY, "1");
     state.installPrompt.prompt();
     const choice = await state.installPrompt.userChoice;
-    if (choice.outcome === "accepted" && notificationPermission === "granted") {
+    if (choice.outcome === "accepted") {
       state.installPrompt = null;
       $("installButton").hidden = true;
-      updateNotificationButton();
-      scheduleDailyNotification();
-      const background = await enableBackgroundCapability();
-      showMessage(background === "supported"
-        ? "App installed. Notifications and supported background syncing are enabled."
-        : "App installed. Notifications are enabled; on this device keep the app running for the 6:30 PM alert.");
+      showMessage("App installed. Open it and allow notifications if your device asks.");
     } else {
       showMessage("Installation was cancelled. You can press Install again.");
     }

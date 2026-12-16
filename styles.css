@@ -65,17 +65,17 @@ button, a { -webkit-tap-highlight-color: transparent; }
   white-space: normal;
 }
 .icon-button {
-  position: absolute; right: 5px; top: 10px; width: 28px; height: 28px;
-  border: 0; border-radius: 50%; color: #0b2a6f; background: rgba(255,255,255,.94);
-  font-size: 19px; font-weight: 500;
+  position: absolute; right: 8px; top: 10px; min-width: 52px; height: 28px; padding: 0 8px;
+  border: 0; border-radius: 16px; color: #0b2a6f; background: rgba(255,255,255,.94);
+  font-size: 11px; font-weight: 800;
   isolation: isolate;
 }
 .icon-button::before {
-  content: ""; position: absolute; z-index: -2; inset: -4px; border-radius: 50%;
+  content: ""; position: absolute; z-index: -2; inset: -4px; border-radius: 20px;
   background: conic-gradient(#e53935, #fb8c00, #fdd835, #43a047, #1e88e5, #3949ab, #8e24aa, #e53935);
   animation: install-ring 2.2s linear infinite;
 }
-.icon-button::after { content: ""; position: absolute; z-index: -1; inset: -1px; border-radius: 50%; background: #fff; }
+.icon-button::after { content: ""; position: absolute; z-index: -1; inset: -1px; border-radius: 17px; background: #fff; }
 @keyframes install-ring { to { transform: rotate(360deg); } }
 main { width: 100%; max-width: 760px; margin: 0 auto; padding: 14px; }
 
