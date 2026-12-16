@@ -120,6 +120,14 @@ function renderSummary() {
   $("ekycMeter").style.width = `${Math.min(ekycPct, 100)}%`;
   $("pendingValue").textContent = sum.n - sum.reported;
   $("pendingDetail").textContent = `${dash.div.Nellore.n - dash.div.Nellore.reported} Nellore · ${dash.div.Kavali.n - dash.div.Kavali.reported} Kavali`;
+  $("ekycReportedKpi").textContent = `${sum.reported} / ${sum.n}`;
+  $("ekycReportedDetail").textContent = `${percentage(sum.reported, sum.n)}% reported`;
+  $("ekycDoneKpi").textContent = formatNumber(sum.ekyc);
+  $("ekycDoneDetail").textContent = `${ekycPct}% of members`;
+  $("eligibleKpi").textContent = formatNumber(sum.eligible);
+  $("eligibleDetail").textContent = `${percentage(sum.eligible, sum.total)}% of members`;
+  $("pendingEkycKpi").textContent = formatNumber(sum.total - sum.ekyc);
+  $("pendingEkycDetail").textContent = `${percentage(sum.total - sum.ekyc, sum.total)}% pending`;
 }
 
 function renderPendingInline() {
@@ -485,6 +493,8 @@ function renderOperations(type) {
     let rows = (type === "eod" ? data.eod : data.tickets) || [];
     if (type === "eod") {
       rows = eodBucketRows(rows);
+    } else {
+      rows = ticketRows(rows);
     }
     const nonEmpty = rows.filter(row => row.some(value => String(value ?? "").trim()));
     if (!nonEmpty.length) {
@@ -495,17 +505,47 @@ function renderOperations(type) {
     const body = nonEmpty.slice(1);
     $("operationsStatus").textContent = `${body.length} ${type === "eod" ? "PACS" : "records"} • Updated ${new Date(data.updatedAt || Date.now()).toLocaleString("en-IN")}`;
     table.innerHTML = `<thead><tr>${header.map(value => `<th>${escapeHtml(value)}</th>`).join("")}</tr></thead>` +
-      `<tbody>${body.map(row => `<tr>${header.map((_, index) => {
+      `<tbody>${body.map((row, rowIndex) => `<tr${type === "tickets" ? ` class="ticket-row" data-row="${rowIndex}" tabindex="0"` : ""}>${header.map((_, index) => {
         const value = row[index] ?? "";
         const numeric = /^-?\d[\d,]*(\.\d+)?%?$/.test(String(value).trim());
         return `<td class="${numeric ? "numeric" : ""}">${escapeHtml(value)}</td>`;
-      }).join("")}</tr>`).join("")}</tbody>`;
+      }).join("")}</tr>${type === "tickets" ? `<tr class="ticket-subject" id="ticket-subject-${rowIndex}" hidden><td colspan="${header.length}">${escapeHtml(row.subject || "")}</td></tr>` : ""}`).join("")}</tbody>`;
     table.querySelectorAll("th").forEach(cell => {
       cell.style.width = `${100 / Math.max(1, header.length)}%`;
     });
+    if (type === "tickets") {
+      const toggleTicket = row => {
+        const subject = $(`ticket-subject-${row.dataset.row}`);
+        subject.hidden = !subject.hidden;
+        row.classList.toggle("open", !subject.hidden);
+      };
+      table.querySelectorAll(".ticket-row").forEach(row => {
+        row.addEventListener("click", () => toggleTicket(row));
+        row.addEventListener("keydown", event => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            toggleTicket(row);
+          }
+        });
+      });
+    }
   }).catch(error => {
     $("operationsStatus").textContent = `Unable to load ${title.toLowerCase()}: ${error.message}`;
   });
+}
+
+function ticketRows(rows) {
+  if (!rows.length) return rows;
+  const header = rows[0];
+  const column = pattern => header.findIndex(value => pattern.test(String(value).trim()));
+  const ticket = column(/^ticket\s*id$/i);
+  const pacs = column(/^pacs\s*name$/i);
+  const status = column(/^status$/i);
+  const subject = column(/^subject$/i);
+  if ([ticket, pacs, status, subject].some(index => index < 0)) return rows;
+  return [["Ticket ID", "PACS Name", "Status"], ...rows.slice(1)
+    .filter(row => String(row[ticket] || "").trim())
+    .map(row => Object.assign([row[ticket], row[pacs], row[status]], { subject: row[subject] }))];
 }
 
 function eodBucketFor(days) {

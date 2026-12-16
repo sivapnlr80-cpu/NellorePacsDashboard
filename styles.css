@@ -184,6 +184,10 @@ main { width: 100%; max-width: 760px; margin: 0 auto; padding: 14px; }
 .division-metric.ekyc i b { background: #0ea5e9; }
 .division-metric.pending i b { background: #e11d48; }
 .operations-panel { margin-bottom: 14px; }
+.ekyc-kpis { margin-top: 12px; }
+.ticket-row { cursor: pointer; }
+.ticket-row.open td { background: #eaf8ef !important; font-weight: 700; }
+.ticket-subject td { padding: 11px 13px; color: #33473b; background: #f8fcf9; border-left: 4px solid var(--green); }
 .eod-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin-top: 12px; }
 .eod-kpis button {
   min-width: 0; padding: 11px; border: 1px solid #dbe8df; border-radius: 14px; text-align: left;
