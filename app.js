@@ -463,6 +463,13 @@ async function renderDashboardOperationsKpis() {
     const daysIndex = index(/days\s+eod\s+pending/i);
     const auditIndex = index(/final\s+audit\s+stage/i);
     const tickets = (data.tickets || []).slice(1).filter(row => row.some(value => String(value ?? "").trim())).length;
+    const ticketHeader = (data.tickets || [])[0] || [];
+    const ticketPacsIndex = ticketHeader.findIndex(value => /^pacs\s*name$/i.test(String(value).trim()));
+    const ticketPacsCount = ticketPacsIndex < 0 ? 0 : new Set(
+      (data.tickets || []).slice(1)
+        .map(row => String(row[ticketPacsIndex] || "").trim().toLowerCase())
+        .filter(Boolean)
+    ).size;
     const knownDays = body.filter(row => Number.isFinite(Number(String(row[daysIndex] ?? "").replace(/,/g, ""))));
     const upToDate = knownDays.filter(row => Number(String(row[daysIndex]).replace(/,/g, "")) === 0).length;
     const auditDone = auditIndex < 0 ? 0 : body.filter(row =>
@@ -474,7 +481,7 @@ async function renderDashboardOperationsKpis() {
     $("auditDashboardDetail").textContent = "Out of 72 ePACS";
     $("auditDashboardMeter").style.width = `${percentage(auditDone, body.length)}%`;
     $("ticketsDashboardValue").textContent = tickets;
-    $("ticketsDashboardDetail").textContent = "EOD & ticket records";
+    $("ticketsDashboardDetail").textContent = `Tickets — PACS: ${ticketPacsCount}`;
     $("ticketsDashboardMeter").style.width = "100%";
   } catch (error) {
     $("eodDashboardValue").textContent = "—";
