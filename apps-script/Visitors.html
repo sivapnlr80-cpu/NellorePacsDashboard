@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visitors</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;padding:0;background:#f2f2f2;overflow:hidden}   /* same grey as the Sites footer: change here if the footer colour differs */
+  .v{height:100vh;min-height:36px;display:flex;align-items:center;justify-content:flex-end;gap:9px;padding:0 14px;font-family:'Oswald','Arial Narrow',Arial,sans-serif;white-space:nowrap}
+  .v .ic{font-size:15px;line-height:1}
+  .v .lb{font-size:14px;font-weight:600;color:#e07a5f;letter-spacing:.01em}
+  .v .n{font-size:18px;font-weight:600;color:#3d3d3d;font-variant-numeric:tabular-nums;letter-spacing:.03em;min-width:12px}
+</style>
+</head>
+<body>
+<div class="v" title="Number of visitors"><span class="ic">&#128101;</span><span class="lb">No. of visitors :</span><b class="n" id="n">&hellip;</b></div>
+<script>
+(function(){
+  var isNew=true;
+  try{ var d=new Date().toISOString().slice(0,10); if(localStorage.getItem('pacsVisitDay')===d) isNew=false; else localStorage.setItem('pacsVisitDay',d); }catch(e){}   // one visit per browser per day
+  google.script.run.withSuccessHandler(function(n){
+    var el=document.getElementById('n'); if(!el||n==null) return;
+    var t0=Date.now(), dur=900; (function step(){ var k=Math.min(1,(Date.now()-t0)/dur); el.textContent=Math.round(n*(1-Math.pow(1-k,3))).toLocaleString('en-IN'); if(k<1) setTimeout(step,30); })();
+  }).withFailureHandler(function(){ document.querySelector('.v').style.display='none'; }).recordVisit(isNew);
+})();
+</script>
+</body>
+</html>

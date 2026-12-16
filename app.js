@@ -1,0 +1,657 @@
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyP76tfLHwEEQFjD7PbMl5AntE7Ve2dWr5NElHurIDS_DLeUh9wAYLoDgB_sqM-dQlJ/exec";
+const CACHE_KEY = "pacsDashboardDataV1";
+const state = { payload: null, eod: null, filter: "all", sort: "low", query: "", listMode: "performance",
+  eodBucket: "all", installPrompt: null };
+const $ = id => document.getElementById(id);
+const NOTIFICATION_KEY = "pacsNotificationEnabledV1";
+let notificationTimer = null;
+
+function formatNumber(value) {
+  return new Intl.NumberFormat("en-IN").format(Number(value) || 0);
+}
+
+function percentage(done, total) {
+  return total ? Math.round(done * 1000 / total) / 10 : 0;
+}
+
+function modelRow(row) {
+  if (!row || !row.v) return { ...row, reported: false, total: 0, eligible: 0, ekyc: 0, pct: null };
+  const v = row.v;
+  const total = v[0] + v[1];
+  const eligible = v[2] + v[3];
+  const ekyc = v[4] + v[5];
+  return { ...row, reported: true, total, eligible, ekyc, pct: percentage(ekyc, total) };
+}
+
+function showMessage(text, isError = false) {
+  const message = $("message");
+  message.textContent = text;
+  message.hidden = !text;
+  message.style.color = isError ? "#a11d2b" : "";
+  message.style.background = isError ? "#fff0f2" : "";
+}
+
+function setConnection(online) {
+  const status = $("connectionStatus");
+  status.textContent = online ? "Live data" : "Offline · saved data";
+  status.className = `status ${online ? "online" : "offline"}`;
+}
+
+function requestDashboard(date = "") {
+  return requestJsonp("dashboard", date);
+}
+
+function requestJsonp(api, date = "") {
+  return new Promise((resolve, reject) => {
+    const callback = `pacsCallback${Date.now()}`;
+    const script = document.createElement("script");
+    const timeout = setTimeout(() => finish(new Error("Dashboard request timed out.")), 25000);
+
+    function finish(error, data) {
+      clearTimeout(timeout);
+      delete window[callback];
+      script.remove();
+      error ? reject(error) : resolve(data);
+    }
+
+    window[callback] = data => finish(null, data);
+    script.src = `${SCRIPT_URL}?api=${encodeURIComponent(api)}&callback=${callback}${date ? `&date=${encodeURIComponent(date)}` : ""}`;
+    script.onerror = () => finish(new Error("Unable to reach the dashboard service."));
+    document.head.appendChild(script);
+  });
+}
+
+function savePayload(payload) {
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify(payload)); } catch (error) {
+    console.warn("Could not cache dashboard data.", error);
+  }
+}
+
+function readSavedPayload() {
+  try { return JSON.parse(localStorage.getItem(CACHE_KEY)); } catch (error) { return null; }
+}
+
+async function loadEodData(force = false) {
+  if (state.eod && !force) return state.eod;
+  const response = await requestJsonp("eod");
+  state.eod = { ...response.eod, updatedAt: response.updatedAt };
+  return state.eod;
+}
+
+async function loadDashboard(date = "", quiet = false) {
+  $("refreshButton").classList.add("loading");
+  if (!quiet) showMessage("");
+  try {
+    const payload = await requestDashboard(date);
+    state.payload = payload;
+    savePayload(payload);
+    setConnection(true);
+    render();
+    scheduleDailyNotification();
+  } catch (error) {
+    const saved = state.payload || readSavedPayload();
+    if (!saved) throw error;
+    state.payload = saved;
+    setConnection(false);
+    showMessage("Live data is unavailable. Showing the last saved report.");
+    render();
+  } finally {
+    $("refreshButton").classList.remove("loading");
+  }
+}
+
+function totals() {
+  const dash = state.payload.dashboard;
+  const total = dash.district.v[0] + dash.district.v[1];
+  const eligible = dash.district.v[2] + dash.district.v[3];
+  const ekyc = dash.district.v[4] + dash.district.v[5];
+  return { ...dash.district, total, eligible, ekyc };
+}
+
+function renderSummary() {
+  const dash = state.payload.dashboard;
+  const sum = totals();
+  const reportedPct = percentage(sum.reported, sum.n);
+  const ekycPct = percentage(sum.ekyc, sum.total);
+  const eligiblePct = percentage(sum.eligible, sum.total);
+  $("reportDate").textContent = `As on ${dash.date}`;
+  const [day, month, year] = dash.date.split("-");
+  $("reportDateInput").value = `${year}-${month}-${day}`;
+  $("reportedValue").textContent = `${sum.reported} / ${sum.n}`;
+  $("reportedDetail").textContent = `${reportedPct}% reporting complete`;
+  $("reportedMeter").style.width = `${reportedPct}%`;
+  $("ekycValue").textContent = `${ekycPct}%`;
+  $("ekycDetail").textContent = `${formatNumber(sum.ekyc)} of ${formatNumber(sum.total)}`;
+  $("ekycMeter").style.width = `${Math.min(ekycPct, 100)}%`;
+  $("eligibleValue").textContent = `${eligiblePct}%`;
+  $("eligibleDetail").textContent = `${formatNumber(sum.eligible)} eligible members`;
+  $("eligibleMeter").style.width = `${Math.min(eligiblePct, 100)}%`;
+  $("pendingValue").textContent = sum.n - sum.reported;
+  $("pendingDetail").textContent = `${dash.div.Nellore.n - dash.div.Nellore.reported} Nellore · ${dash.div.Kavali.n - dash.div.Kavali.reported} Kavali`;
+}
+
+function renderDivisionComparison() {
+  const divisions = state.payload.dashboard.div;
+  $("divisionComparison").innerHTML = ["Nellore", "Kavali"].map(name => {
+    const division = divisions[name];
+    const total = division.v[0] + division.v[1];
+    const eligible = division.v[2] + division.v[3];
+    const ekyc = division.v[4] + division.v[5];
+    const metrics = [
+      ["reported", "Reported", percentage(division.reported, division.n)],
+      ["eligible", "Eligible", percentage(eligible, total)],
+      ["ekyc", "e-KYC", percentage(ekyc, total)]
+    ];
+    return `<article class="division-compare-card">
+      <div class="division-compare-title"><span>${name}</span><small>${division.reported}/${division.n} PACS reported</small></div>
+      ${metrics.map(metric => `<div class="division-metric ${metric[0]}">
+        <span>${metric[1]}</span><i><b style="width:${Math.min(metric[2], 100)}%"></b></i><strong>${metric[2]}%</strong>
+      </div>`).join("")}
+    </article>`;
+  }).join("");
+}
+
+function roundedRect(ctx, x, y, width, height, radius) {
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.arcTo(x + width, y, x + width, y + height, radius);
+  ctx.arcTo(x + width, y + height, x, y + height, radius);
+  ctx.arcTo(x, y + height, x, y, radius);
+  ctx.arcTo(x, y, x + width, y, radius);
+  ctx.closePath();
+}
+
+function renderSnapshot() {
+  const canvas = $("snapshotCanvas");
+  const ctx = canvas.getContext("2d");
+  const dash = state.payload.dashboard;
+  const sum = totals();
+  const rows = dash.rows.map(modelRow).filter(row => row.reported).sort((a, b) => a.pct - b.pct);
+  const pending = dash.rows.filter(row => !row.v).map(row => row.name.replace(/\s*(PACS|C\.A\.C\.S)\s*$/i, ""));
+  const widths = [330, 330, 330];
+  const values = [
+    ["PACS REPORTED", `${sum.reported} / ${sum.n}`, `${percentage(sum.reported, sum.n)}% complete`, "#16a34a"],
+    ["e-KYC DONE", formatNumber(sum.ekyc), `${percentage(sum.ekyc, sum.total)}% of members`, "#0ea5e9"],
+    ["ELIGIBLE", formatNumber(sum.eligible), `${percentage(sum.eligible, sum.total)}% of members`, "#f59e0b"]
+  ];
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = "#eef5f0";
+  ctx.fillRect(0, 0, 1080, 1500);
+  const header = ctx.createLinearGradient(0, 0, 1080, 0);
+  header.addColorStop(0, "#08702f");
+  header.addColorStop(1, "#16a34a");
+  ctx.fillStyle = header;
+  ctx.fillRect(0, 0, 1080, 230);
+  ctx.fillStyle = "#ff9933"; ctx.fillRect(0, 0, 360, 9);
+  ctx.fillStyle = "#fff"; ctx.fillRect(360, 0, 360, 9);
+  ctx.fillStyle = "#138808"; ctx.fillRect(720, 0, 360, 9);
+  ctx.fillStyle = "#eaf8ee";
+  ctx.font = "700 24px Arial";
+  ctx.fillText("COOPERATION DEPARTMENT • SPSR NELLORE DISTRICT", 48, 64);
+  ctx.fillStyle = "#fff";
+  ctx.font = "800 52px Arial";
+  ctx.fillText("VOTER & e-KYC PROGRESS", 48, 132);
+  ctx.fillStyle = "#fff7c2";
+  ctx.font = "800 28px Arial";
+  ctx.fillText(`DISTRICT • ${sum.n} PACS • AS ON ${dash.date}`, 48, 182);
+
+  values.forEach((item, index) => {
+    const x = 36 + index * 344;
+    roundedRect(ctx, x, 266, widths[index], 160, 22);
+    ctx.fillStyle = "#fff";
+    ctx.shadowColor = "rgba(15,23,42,.12)";
+    ctx.shadowBlur = 18;
+    ctx.shadowOffsetY = 6;
+    ctx.fill();
+    ctx.shadowColor = "transparent";
+    ctx.fillStyle = item[3];
+    ctx.font = "800 18px Arial";
+    ctx.fillText(item[0], x + 24, 312);
+    ctx.fillStyle = "#17261b";
+    ctx.font = "800 42px Arial";
+    ctx.fillText(item[1], x + 24, 365);
+    ctx.fillStyle = "#5f7064";
+    ctx.font = "600 19px Arial";
+    ctx.fillText(item[2], x + 24, 401);
+  });
+
+  roundedRect(ctx, 36, 464, 1008, 280, 22);
+  ctx.fillStyle = "#fff"; ctx.fill();
+  ctx.fillStyle = "#33473b"; ctx.font = "800 22px Arial"; ctx.fillText("DIVISION COMPARISON", 64, 510);
+  ["Nellore", "Kavali"].forEach((name, index) => {
+    const division = dash.div[name];
+    const y = 570 + index * 82;
+    ctx.fillStyle = "#17261b"; ctx.font = "800 27px Arial"; ctx.fillText(name, 64, y);
+    ctx.fillStyle = "#65746a"; ctx.font = "600 18px Arial"; ctx.fillText(`${division.reported}/${division.n} reported`, 64, y + 27);
+    const pct = percentage(division.v[4] + division.v[5], division.v[0] + division.v[1]);
+    roundedRect(ctx, 300, y - 18, 650, 24, 12); ctx.fillStyle = "#e5eee8"; ctx.fill();
+    roundedRect(ctx, 300, y - 18, Math.max(12, 650 * pct / 100), 24, 12); ctx.fillStyle = "#16a34a"; ctx.fill();
+    ctx.fillStyle = "#17261b"; ctx.font = "800 20px Arial"; ctx.textAlign = "right"; ctx.fillText(`${pct}%`, 1018, y + 2); ctx.textAlign = "left";
+  });
+
+  roundedRect(ctx, 36, 780, 1008, 430, 22);
+  ctx.fillStyle = "#fff"; ctx.fill();
+  ctx.fillStyle = "#33473b"; ctx.font = "800 22px Arial"; ctx.fillText("NEEDS ATTENTION • LOWEST e-KYC %", 64, 828);
+  rows.slice(0, 8).forEach((row, index) => {
+    const y = 864 + index * 40;
+    ctx.fillStyle = "#17261b"; ctx.font = "600 18px Arial";
+    ctx.fillText(row.name.replace(/\s*(PACS|C\.A\.C\.S)\s*$/i, "").slice(0, 34), 64, y);
+    roundedRect(ctx, 500, y - 18, 430, 18, 9); ctx.fillStyle = "#e5eee8"; ctx.fill();
+    roundedRect(ctx, 500, y - 18, Math.max(12, 430 * row.pct / 100), 18, 9);
+    ctx.fillStyle = row.pct >= 50 ? "#f59e0b" : "#e14b55"; ctx.fill();
+    ctx.fillStyle = "#17261b"; ctx.font = "800 18px Arial"; ctx.textAlign = "right"; ctx.fillText(`${row.pct}%`, 1018, y - 2); ctx.textAlign = "left";
+  });
+
+  roundedRect(ctx, 36, 1248, 1008, 190, 22);
+  ctx.fillStyle = "#fff"; ctx.fill();
+  ctx.fillStyle = "#b42335"; ctx.font = "800 22px Arial"; ctx.fillText(`PENDING REPORTS • ${pending.length}`, 64, 1296);
+  ctx.fillStyle = "#4f5f54"; ctx.font = "600 18px Arial";
+  const pendingText = pending.length ? pending.slice(0, 8).join(", ") + (pending.length > 8 ? ` +${pending.length - 8} more` : "") : "All PACS have reported";
+  ctx.fillText(pendingText.slice(0, 94), 64, 1340);
+  ctx.fillStyle = "#33473b"; ctx.font = "700 20px Arial";
+  ctx.fillText("SPSR NELLORE DISTRICT • PACS DASHBOARD", 64, 1460);
+}
+
+function snapshotText() {
+  const dash = state.payload.dashboard;
+  const sum = totals();
+  return `SPSR Nellore PACS Voter & e-KYC progress as on ${dash.date}: ${sum.reported}/${sum.n} PACS reported, e-KYC ${percentage(sum.ekyc, sum.total)}%, eligible ${percentage(sum.eligible, sum.total)}%.`;
+}
+
+function dailyNotificationText() {
+  const dash = state.payload.dashboard;
+  const nellorePending = dash.div.Nellore.n - dash.div.Nellore.reported;
+  const kavaliPending = dash.div.Kavali.n - dash.div.Kavali.reported;
+  if (dash.district.reported === dash.district.n) {
+    return "eKYC format uploaded successfully. You can check progress.";
+  }
+  return `Nellore: ${dash.div.Nellore.reported}/${dash.div.Nellore.n} uploaded, ${nellorePending} pending. Kavali: ${dash.div.Kavali.reported}/${dash.div.Kavali.n} uploaded, ${kavaliPending} pending.`;
+}
+
+async function showDailyNotification() {
+  if (!("Notification" in window) || Notification.permission !== "granted" || !state.payload) return;
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const sentKey = `pacsNotificationSent:${today}`;
+  if (localStorage.getItem(sentKey)) return;
+  try {
+    const registration = await navigator.serviceWorker.ready;
+    await registration.showNotification("SPSR Nellore PACS progress", {
+      body: dailyNotificationText(),
+      icon: "icons/icon-192.png",
+      badge: "icons/icon-192.png",
+      tag: "pacs-daily-progress",
+      data: { url: "./" }
+    });
+    localStorage.setItem(sentKey, "1");
+  } catch (error) {
+    showMessage(`Notification could not be shown: ${error.message}`, true);
+  }
+}
+
+function scheduleDailyNotification() {
+  clearTimeout(notificationTimer);
+  if (!("Notification" in window) || Notification.permission !== "granted" ||
+      localStorage.getItem(NOTIFICATION_KEY) !== "1") return;
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"
+  }).formatToParts(new Date());
+  const value = type => Number(parts.find(part => part.type === type).value);
+  const current = Date.UTC(value("year"), value("month") - 1, value("day"), value("hour"), value("minute"), value("second"));
+  let target = Date.UTC(value("year"), value("month") - 1, value("day"), 18, 30, 0);
+  if (target <= current) target += 86400000;
+  notificationTimer = setTimeout(async () => {
+    await loadDashboard().catch(() => {});
+    await showDailyNotification();
+    scheduleDailyNotification();
+  }, Math.max(1000, target - current));
+}
+
+function updateNotificationButton() {
+  const enabled = "Notification" in window && Notification.permission === "granted" &&
+    localStorage.getItem(NOTIFICATION_KEY) === "1";
+  $("notificationButton").textContent = enabled
+    ? "🔔 Daily 6:30 PM notification enabled"
+    : "🔔 Enable 6:30 PM daily notification";
+  $("notificationButton").classList.toggle("enabled", enabled);
+}
+
+function snapshotBlob() {
+  renderSnapshot();
+  return new Promise(resolve => $("snapshotCanvas").toBlob(resolve, "image/png"));
+}
+
+function renderTrend() {
+  const trend = state.payload.dashboard.trend.slice(-8);
+  if (!trend.length) {
+    $("trendChart").innerHTML = '<p class="empty">No trend data available.</p>';
+    return;
+  }
+  const points = trend.map(item => percentage(item.L, item.F));
+  const minimum = Math.max(0, Math.min(...points) - 10);
+  const maximum = Math.min(100, Math.max(...points) + 4);
+  $("trendChart").innerHTML = trend.map((item, index) => {
+    const height = 18 + ((points[index] - minimum) / Math.max(1, maximum - minimum)) * 82;
+    return `<div class="trend-day"><em>${points[index]}%</em><i style="height:${height}%"></i><b>${item.d}</b></div>`;
+  }).join("");
+  const previous = trend.length > 1 ? points[points.length - 2] : points[0];
+  const change = Math.round((points[points.length - 1] - previous) * 10) / 10;
+  $("trendChange").textContent = `${change > 0 ? "+" : ""}${change}%`;
+}
+
+function filteredRows() {
+  let rows = state.payload.dashboard.rows.map(modelRow);
+  if (state.filter === "pending") rows = rows.filter(row => !row.reported);
+  else if (state.filter !== "all") rows = rows.filter(row => row.div === state.filter);
+  if (state.query) rows = rows.filter(row => row.name.toLowerCase().includes(state.query));
+  return rows.sort((a, b) => {
+    if (state.filter === "pending") {
+      const divisionOrder = a.div.localeCompare(b.div);
+      if (divisionOrder) return divisionOrder;
+      return a.name.localeCompare(b.name);
+    }
+    if (state.sort === "name") return a.name.localeCompare(b.name);
+    const av = a.pct === null ? -1 : a.pct;
+    const bv = b.pct === null ? -1 : b.pct;
+    return state.sort === "high" ? bv - av || a.name.localeCompare(b.name) : av - bv || a.name.localeCompare(b.name);
+  });
+}
+
+function renderPacs() {
+  const rows = filteredRows();
+  const list = $("pacsList");
+  const template = $("pacsTemplate");
+  list.textContent = "";
+  list.classList.toggle("pacs-wise", state.listMode === "pacs");
+  $("listTitle").textContent = state.listMode === "pacs" ? `PACS-wise list (${rows.length})` :
+    state.filter === "pending" ? `Pending performance (${rows.length})` :
+    state.filter === "all" ? `PACS performance (${rows.length})` : `${state.filter} performance (${rows.length})`;
+
+  if (!rows.length) {
+    list.innerHTML = '<p class="empty">No PACS match this filter.</p>';
+    return;
+  }
+  let previousDivision = "";
+  rows.forEach(row => {
+    if (state.filter === "pending" && row.div !== previousDivision) {
+      const heading = document.createElement("div");
+      heading.className = "division-heading";
+      const divisionTotal = rows.filter(item => item.div === row.div).length;
+      heading.innerHTML = `<span>${escapeHtml(row.div)} Division</span><b>${divisionTotal} pending PACS</b>`;
+      list.appendChild(heading);
+      previousDivision = row.div;
+    }
+    const card = template.content.firstElementChild.cloneNode(true);
+    card.classList.toggle("pending", !row.reported);
+    card.querySelector("h3").textContent = row.name;
+    card.querySelector(".division").textContent = row.div;
+    card.querySelector(".percent").textContent = row.reported ? `${row.pct}%` : "PENDING";
+    card.querySelector(".pacs-meter i").style.width = `${row.pct || 0}%`;
+    card.querySelector(".pacs-meter i").style.background = row.pct >= 80 ? "#16a34a" : row.pct >= 50 ? "#f59e0b" : "#e14b55";
+    const stats = card.querySelectorAll(".pacs-stats span");
+    stats[0].innerHTML = `<b>${formatNumber(row.total)}</b> members`;
+    stats[1].innerHTML = `<b>${formatNumber(row.eligible)}</b> eligible`;
+    stats[2].innerHTML = `<b>${formatNumber(row.ekyc)}</b> e-KYC`;
+    if (state.filter === "pending") {
+      card.classList.add("name-only");
+      card.querySelector(".division").remove();
+      card.querySelector(".percent").remove();
+      card.querySelector(".pacs-meter").remove();
+      card.querySelector(".pacs-stats").remove();
+    }
+    list.appendChild(card);
+  });
+}
+
+function render() {
+  if (!state.payload || !state.payload.dashboard) return;
+  renderSummary();
+  renderDivisionComparison();
+  renderSnapshot();
+  renderTrend();
+  renderPacs();
+  if (state.payload.dashboard.note) showMessage(state.payload.dashboard.note);
+}
+
+function chooseFilter(filter) {
+  state.filter = filter;
+  state.listMode = "performance";
+  document.querySelectorAll(".filter").forEach(button => button.classList.toggle("active", button.dataset.filter === filter));
+  renderPacs();
+}
+
+function showScreen(screen) {
+  document.querySelectorAll(".dashboard-only").forEach(element => {
+    element.hidden = screen !== "dashboard";
+  });
+  $("pacsSection").hidden = screen !== "pending";
+  $("operationsSection").hidden = screen !== "eod" && screen !== "tickets";
+}
+
+function renderOperations(type) {
+  const table = $("operationsTable");
+  const title = type === "eod" ? "EOD data" : "Tickets data";
+  $("operationsTitle").textContent = title;
+  $("operationsStatus").textContent = "Loading data…";
+  $("eodKpis").hidden = type !== "eod";
+  table.innerHTML = "";
+  return loadEodData().then(data => {
+    let rows = (type === "eod" ? data.eod : data.tickets) || [];
+    if (type === "eod") {
+      rows = eodBucketRows(rows);
+    }
+    const nonEmpty = rows.filter(row => row.some(value => String(value ?? "").trim()));
+    if (!nonEmpty.length) {
+      $("operationsStatus").textContent = `No ${title.toLowerCase()} available.`;
+      return;
+    }
+    const header = nonEmpty[0];
+    const body = nonEmpty.slice(1);
+    $("operationsStatus").textContent = `${body.length} ${type === "eod" ? "PACS" : "records"} • Updated ${new Date(data.updatedAt || Date.now()).toLocaleString("en-IN")}`;
+    table.innerHTML = `<thead><tr>${header.map(value => `<th>${escapeHtml(value)}</th>`).join("")}</tr></thead>` +
+      `<tbody>${body.map(row => `<tr>${header.map((_, index) => {
+        const value = row[index] ?? "";
+        const numeric = /^-?\d[\d,]*(\.\d+)?%?$/.test(String(value).trim());
+        return `<td class="${numeric ? "numeric" : ""}">${escapeHtml(value)}</td>`;
+      }).join("")}</tr>`).join("")}</tbody>`;
+    table.querySelectorAll("th").forEach(cell => {
+      cell.style.width = `${100 / Math.max(1, header.length)}%`;
+    });
+  }).catch(error => {
+    $("operationsStatus").textContent = `Unable to load ${title.toLowerCase()}: ${error.message}`;
+  });
+}
+
+function eodBucketFor(days) {
+  if (days === 0) return "current";
+  if (days >= 1 && days <= 5) return "1-5";
+  if (days >= 6 && days <= 10) return "6-10";
+  return days > 30 ? "30+" : "invalid";
+}
+
+function eodBucketRows(rows) {
+  if (!rows.length) return rows;
+  const header = rows[0];
+  const nameIndex = header.findIndex(value => /^(pacs|pacs name|society|society name)$/i.test(String(value).trim()));
+  const dateIndex = header.findIndex(value => /dynamic\s+eod\s+date/i.test(String(value)));
+  const daysIndex = header.findIndex(value => /days\s+eod\s+pending/i.test(String(value)));
+  if (nameIndex < 0 || dateIndex < 0 || daysIndex < 0) return rows;
+  const body = rows.slice(1).filter(row => String(row[nameIndex] || "").trim() && !/^total\b/i.test(String(row[nameIndex])));
+  const counts = { current: 0, "1-5": 0, "6-10": 0, "30+": 0 };
+  body.forEach(row => {
+    const days = Number(String(row[daysIndex] ?? "").replace(/,/g, ""));
+    const bucket = eodBucketFor(days);
+    if (counts[bucket] !== undefined) counts[bucket]++;
+  });
+  $("eodCurrent").textContent = counts.current;
+  $("eodOneFive").textContent = counts["1-5"];
+  $("eodSixThirty").textContent = counts["6-10"];
+  $("eodOverThirty").textContent = counts["30+"];
+  document.querySelectorAll("#eodKpis button").forEach(button =>
+    button.classList.toggle("active", button.dataset.bucket === state.eodBucket));
+  const filtered = state.eodBucket === "all" ? body : body.filter(row => {
+    const days = Number(String(row[daysIndex] ?? "").replace(/,/g, ""));
+    return eodBucketFor(days) === state.eodBucket;
+  });
+  return [["PACS Name", "Dynamic EOD Date", "Days EOD Pending"],
+    ...filtered.map(row => [row[nameIndex], row[dateIndex], row[daysIndex]])];
+}
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, character => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[character]);
+}
+
+function init() {
+  const todayButton = $("refreshButton");
+  todayButton.addEventListener("click", () => loadDashboard().catch(error => showMessage(error.message, true)));
+  $("reportDateInput").addEventListener("change", event => {
+    const [year, month, day] = event.target.value.split("-");
+    if (year) loadDashboard(`${day}-${month}-${year}`).catch(error => showMessage(error.message, true));
+  });
+  $("searchInput").addEventListener("input", event => {
+    state.query = event.target.value.trim().toLowerCase();
+    renderPacs();
+  });
+  $("sortSelect").addEventListener("change", event => {
+    state.sort = event.target.value;
+    renderPacs();
+  });
+  document.querySelectorAll(".filter").forEach(button => button.addEventListener("click", () => chooseFilter(button.dataset.filter)));
+  $("pendingLink").addEventListener("click", () => chooseFilter("pending"));
+  $("notificationButton").addEventListener("click", async () => {
+    if (!("Notification" in window)) {
+      showMessage("This browser does not support notifications.", true);
+      return;
+    }
+    const permission = await Notification.requestPermission();
+    if (permission === "granted") {
+      localStorage.setItem(NOTIFICATION_KEY, "1");
+      updateNotificationButton();
+      scheduleDailyNotification();
+      showMessage("Daily 6:30 PM notification enabled. Keep the installed app open or running for delivery.");
+    } else {
+      localStorage.removeItem(NOTIFICATION_KEY);
+      updateNotificationButton();
+      showMessage("Notification permission was not granted.", true);
+    }
+  });
+  $("snapshotDownload").addEventListener("click", async () => {
+    const blob = await snapshotBlob();
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = `PACS_snapshot_${state.payload.dashboard.date}.png`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    $("snapshotMessage").textContent = "Image downloaded.";
+  });
+  $("snapshotShare").addEventListener("click", async () => {
+    const blob = await snapshotBlob();
+    const file = new File([blob], `PACS_snapshot_${state.payload.dashboard.date}.png`, { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], text: snapshotText() });
+      return;
+    }
+    window.open(`https://wa.me/?text=${encodeURIComponent(snapshotText())}`, "_blank", "noopener");
+    $("snapshotMessage").textContent = "WhatsApp opened. Download the image to attach it.";
+  });
+  $("operationsRefresh").addEventListener("click", async () => {
+    await loadEodData(true);
+    renderOperations($("operationsTitle").textContent === "EOD data" ? "eod" : "tickets");
+  });
+  document.querySelectorAll("#eodKpis button").forEach(button => button.addEventListener("click", () => {
+    state.eodBucket = state.eodBucket === button.dataset.bucket ? "all" : button.dataset.bucket;
+    renderOperations("eod");
+  }));
+  const activateCard = card => {
+    if (card.dataset.action === "pending") {
+      chooseFilter("pending");
+      showScreen("pending");
+    }
+    else {
+      chooseFilter("all");
+      state.sort = "high";
+      $("sortSelect").value = "high";
+      renderPacs();
+      showScreen("pending");
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  document.querySelectorAll(".summary-card[data-action]").forEach(card => {
+    card.addEventListener("click", event => {
+      if (event.target.closest("a")) return;
+      activateCard(card);
+    });
+    card.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        activateCard(card);
+      }
+    });
+  });
+  document.querySelectorAll("[data-nav]").forEach(button => button.addEventListener("click", () => {
+    document.querySelectorAll("[data-nav]").forEach(item => item.classList.remove("active"));
+    button.classList.add("active");
+    if (button.dataset.nav === "top") {
+      showScreen("dashboard");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    if (button.dataset.nav === "pending") {
+      chooseFilter("pending");
+      showScreen("pending");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    if (button.dataset.nav === "eod" || button.dataset.nav === "tickets") {
+      showScreen(button.dataset.nav);
+      if (button.dataset.nav === "eod") state.eodBucket = "all";
+      renderOperations(button.dataset.nav);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }));
+
+  window.addEventListener("online", () => loadDashboard("", true));
+  window.addEventListener("offline", () => setConnection(false));
+  window.addEventListener("beforeinstallprompt", event => {
+    event.preventDefault();
+    state.installPrompt = event;
+    $("installButton").hidden = false;
+  });
+  $("installButton").addEventListener("click", async () => {
+    if (!state.installPrompt) return;
+    let notificationPermission = "default";
+    if ("Notification" in window) {
+      notificationPermission = await Notification.requestPermission();
+      if (notificationPermission === "granted") localStorage.setItem(NOTIFICATION_KEY, "1");
+    }
+    state.installPrompt.prompt();
+    const choice = await state.installPrompt.userChoice;
+    state.installPrompt = null;
+    $("installButton").hidden = true;
+    if (choice.outcome === "accepted" && notificationPermission === "granted") {
+      updateNotificationButton();
+      scheduleDailyNotification();
+      showMessage("App installed. Daily 6:30 PM notifications are enabled.");
+    } else if (choice.outcome === "accepted") {
+      showMessage("App installed. Notification permission was not granted; use the notification button to enable it.");
+    }
+  });
+  window.addEventListener("appinstalled", () => {
+    $("installButton").hidden = true;
+    if ("Notification" in window && Notification.permission === "granted") {
+      localStorage.setItem(NOTIFICATION_KEY, "1");
+      updateNotificationButton();
+      scheduleDailyNotification();
+    }
+  });
+  updateNotificationButton();
+  showScreen("dashboard");
+
+  const saved = readSavedPayload();
+  if (saved) { state.payload = saved; setConnection(navigator.onLine); render(); }
+  loadDashboard().catch(error => showMessage(error.message, true));
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(console.error);
+}
+
+init();

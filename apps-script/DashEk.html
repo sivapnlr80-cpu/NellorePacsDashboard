@@ -1,0 +1,123 @@
+<script>
+/* PACS-wise eKYC tab in the same interactive dashboard style as DashBI.html (uses its CSS classes + helpers).
+   Data = getEkycTable(): rows {name,div,ced,has,v:[ERP A,ERP Assoc,elig A,elig Assoc,eKYC A,eKYC Assoc],dl:[change on the previous report date, change on the latest]} */
+var EKS={pacs:'',q:'',rank:'low',topn:10,ch:{},rk:[]};
+function ekModel(r){
+  var o={sno:r.sno,name:r.name,div:r.div,ced:r.ced,has:!!r.v,dl:r.dl,v:r.v,raw:r};
+  if(r.v){o.a=r.v[0];o.b=r.v[1];o.ea=r.v[4];o.eb=r.v[5];o.M=o.a+o.b;o.E=o.ea+o.eb;o.NE=o.M-o.E;o.pk=pct(o.E,o.M);o.chg=r.dl[1];}
+  else{o.M=o.E=o.NE=o.a=o.b=o.ea=o.eb=o.pk=null;o.chg=null;}
+  return o;
+}
+function ekBase(ignoreType){ var q=EKS.q.toLowerCase(); return EK.rows.map(ekModel).filter(function(r){return (ekDiv==='All'||r.div===ekDiv)&&(ignoreType||ekType==='All'||(ekType==='Ceded'?r.ced:!r.ced))&&(!q||r.name.toLowerCase().indexOf(q)>=0);}); }
+function ekSumM(rs){ return ekSum(rs.map(function(r){return r.raw;})); }
+function ekToggle(k,v){ if(k==='pacs') EKS.pacs=EKS.pacs===v?'':v; ekUpdate(); }
+function renderEk(){
+  var d=EK, box=document.getElementById('ek');
+  Object.keys(EKS.ch).forEach(function(k){try{EKS.ch[k].destroy();}catch(e){}}); EKS.ch={};
+  if(d.empty){box.innerHTML='<div class="note">'+esc(d.note)+'</div>';return;}
+  var days=d.days;
+  box.innerHTML='<div class="bi" id="ekRoot">'+(d.note?'<div class="note" style="margin:0 0 10px">'+esc(d.note)+'</div>':'')+
+   '<div class="bi-banner"><div><h2 id="ekH">PACS-wise e-KYC Dashboard</h2><p id="ekP"></p></div></div>'+
+   '<details class="bi-filters"'+(window.matchMedia('(min-width: 761px)').matches?' open':'')+'><summary id="ekFilterSummary">Filters and actions</summary><div class="bi-fr">'+
+    '<div class="bi-g"><label>View:</label><div class="seg" id="ekScope"><button data-v="All">District</button><button data-v="div">Division</button></div><div class="seg" id="ekDivSeg" style="display:none"><button data-v="Nellore">Nellore</button><button data-v="Kavali">Kavali</button></div></div>'+
+    '<div class="bi-g"><label>Type:</label><div class="seg" id="ekTypeSeg"><button data-v="All">All PACS</button><button data-v="Affiliated">Affiliated</button><button data-v="Ceded">Ceded</button></div></div>'+
+    '<div class="bi-g"><label>Show:</label><select id="ekRank"><option value="low">Lowest first</option><option value="high">Highest first</option></select><select id="ekTop"><option value="10">10</option><option value="15">15</option><option value="25">25</option><option value="999">All</option></select></div>'+
+    '<div class="bi-g"><input type="text" id="ekQ" placeholder="Search PACS..."></div><button class="rst" type="button" id="ekRst">&#9776; Reset filters</button><button class="rst" type="button" id="ekPdf">&#11015; Download PDF (A4)</button><button class="rst" type="button" id="ekCsv">&#11015; CSV</button><span class="sub" id="ekPdfMsg"></span>'+
+   '</div><div class="bi-chips" id="ekChips"></div></details><div id="ekFocus"></div>'+
+   '<div class="bi-kpis" id="ekKpi"></div>'+
+   '<div class="bi-g2">'+
+    '<div class="bc c12"><h3>Most members without e-KYC</h3><div class="h">Reported PACS with the largest pending member counts - click to focus.</div><div style="overflow:auto"><table class="al" id="ekPending"></table></div></div>'+
+    '<div class="bc c4"><h3>Members by e-KYC status</h3><div class="h">A class and Associate members.</div><div class="dn"><div class="cv" style="height:190px"><canvas id="ekDn"></canvas></div><div class="lg" id="ekLg"></div></div></div>'+
+    '<div class="bc c4"><h3>Affiliated vs Ceded</h3><div class="h">e-KYC % - click a bar to filter by type.</div><div class="cv" style="height:200px"><canvas id="ekTy"></canvas></div><div class="h" id="ekTyN" style="margin:6px 0 0"></div></div>'+
+    '<div class="bc c4"><h3>Biggest e-KYC gains</h3><div class="h" id="ekMvH"></div><div style="overflow:auto"><table class="al" id="ekMv"></table></div></div>'+
+    '<details class="bc c12 bi-details" id="ekRankDetails"><summary id="ekRkT"></summary><div class="h">Click a bar to focus on that PACS.</div><div class="cv" id="ekRkBox"><canvas id="ekRk"></canvas></div></details>'+
+    '<details class="bc c12 bi-details"><summary>PACS heat map - e-KYC %</summary><div class="legend"><span>Low</span><i></i><span>Strong</span><span style="margin-left:14px">Sorted strongest to lowest. Hatched = no data uploaded</span></div><div class="heat" id="ekHeat"></div></details>'+
+    '<div class="bc c12"><h3>PACS-wise Members and eKYC</h3><div class="tw" style="max-height:none"><table class="bi-t" id="ekTab"></table></div><div class="bi-hint">Click a row to focus on that PACS. change = eKYC done on that report date minus eKYC done on the previous report date.</div></div>'+
+   '</div></div>';
+  var pt=function(e,els){e.native.target.style.cursor=els.length?'pointer':'default';};
+  var base={responsive:true,maintainAspectRatio:false,animation:{duration:500},plugins:{legend:{display:false}}};
+  EKS.ch.dn=new Chart(document.getElementById('ekDn'),{type:'doughnut',data:{labels:['eKYC done - A class','eKYC done - Associate','No eKYC - A class','No eKYC - Associate'],datasets:[{data:[0,0,0,0],backgroundColor:['#16a34a','#0ea5e9','#f59e0b','#ef4444'],borderWidth:3,borderColor:'transparent',hoverOffset:6}]},options:Object.assign({},base,{cutout:'62%'}),
+    plugins:[{id:'ctr',afterDraw:function(ch){ var a=ch.chartArea,g=ch.ctx,s=ch.data.datasets[0].data.reduce(function(x,y){return x+y;},0); g.save(); g.textAlign='center'; g.fillStyle='#0f172a'; g.font='800 20px Inter'; g.fillText(fmt(s),(a.left+a.right)/2,(a.top+a.bottom)/2+4); g.font='600 11px Inter'; g.fillStyle='#94a3b8'; g.fillText('members',(a.left+a.right)/2,(a.top+a.bottom)/2+21); g.restore(); }}]});
+  EKS.ch.ty=new Chart(document.getElementById('ekTy'),{type:'bar',data:{labels:['Affiliated','Ceded'],datasets:[{label:'e-KYC %',data:[0,0],backgroundColor:['#16a34a','#f59e0b'],borderRadius:8,barThickness:34}]},options:Object.assign({},base,{indexAxis:'y',scales:{x:{min:0,max:100}},onClick:function(e,els){ if(els.length){ ekType=['Affiliated','Ceded'][els[0].index]===ekType?'All':['Affiliated','Ceded'][els[0].index]; ekUpdate(); } },onHover:pt})});
+  EKS.ch.rk=new Chart(document.getElementById('ekRk'),{type:'bar',data:{labels:[],datasets:[{data:[],backgroundColor:[],borderRadius:5,barThickness:15}]},options:Object.assign({},base,{indexAxis:'y',plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){var r=EKS.rk[c.dataIndex]; return r?'e-KYC '+r.pk+'%  |  done '+fmt(r.E)+' of '+fmt(r.M):'';}}}},scales:{x:{min:0,max:100},y:{grid:{display:false},ticks:{font:{size:11}}}},onClick:function(e,els){ if(els.length&&EKS.rk[els[0].index]) ekToggle('pacs',EKS.rk[els[0].index].name); },onHover:pt})});
+  document.getElementById('ekRankDetails').addEventListener('toggle',function(){if(this.open&&EKS.ch.rk) EKS.ch.rk.resize();});
+  var seg=function(id,fn){ document.getElementById(id).addEventListener('click',function(e){ var b=e.target.closest('button'); if(b){ fn(b.dataset.v); EKS.pacs=''; ekUpdate(); } }); };
+  seg('ekScope',function(v){ ekDiv=v==='All'?'All':(ekDiv==='All'?'Nellore':ekDiv); }); seg('ekDivSeg',function(v){ ekDiv=v; }); seg('ekTypeSeg',function(v){ ekType=v; });
+  document.getElementById('ekRank').addEventListener('change',function(){EKS.rank=this.value;ekUpdate();}); document.getElementById('ekTop').addEventListener('change',function(){EKS.topn=+this.value;ekUpdate();});
+  document.getElementById('ekQ').addEventListener('input',function(){EKS.q=this.value;ekUpdate();});
+  document.getElementById('ekRst').addEventListener('click',function(){ ekDiv='All'; ekType='All'; EKS.pacs=''; EKS.q=''; EKS.rank='low'; EKS.topn=10; document.getElementById('ekQ').value=''; ekUpdate(); });
+  document.getElementById('ekPdf').addEventListener('click',function(){ var b=ekBase(); ekPdf(b.map(function(r){return r.raw;}),ekSumM(b),EK); });
+  document.getElementById('ekCsv').addEventListener('click',ekCsv);
+  ekUpdate();
+}
+function ekUpdate(){
+  var d=EK, base=ekBase(), sel=EKS.pacs?base.filter(function(r){return r.name===EKS.pacs;}):base, T=ekSumM(sel), M=T.a+T.b, E=T.ea+T.eb, NE=M-E, ek=pct(E,M), days=d.days, withData=base.filter(function(r){return r.has;});
+  var scope=ekDiv==='All'?'District':ekDiv+' Division', typ=ekType==='All'?'all PACS':ekType+' PACS';
+  document.getElementById('ekH').textContent=(ekDiv==='All'?'':ekDiv+' Division - ')+'PACS-wise e-KYC Dashboard';
+  document.getElementById('ekP').textContent='SPSR Nellore District • '+(ekDiv==='All'?'all divisions':ekDiv+' Division')+' • '+typ+' • as on '+d.date;
+  var sg=function(id,cur){ Array.prototype.forEach.call(document.getElementById(id).children,function(b){ b.className=b.dataset.v===cur?'on':''; }); };
+  sg('ekScope',ekDiv==='All'?'All':'div'); sg('ekDivSeg',ekDiv); sg('ekTypeSeg',ekType); document.getElementById('ekDivSeg').style.display=ekDiv==='All'?'none':'';
+  document.getElementById('ekRank').value=EKS.rank; document.getElementById('ekTop').value=String(EKS.topn);
+  var chips=[]; if(ekType!=='All')chips.push(['type',ekType+' PACS']); if(EKS.pacs)chips.push(['pacs','PACS: '+biShort(EKS.pacs)]); if(EKS.q)chips.push(['q','Search: '+EKS.q]);
+  var active=chips.length+(ekDiv!=='All'?1:0)+(EKS.rank!=='low'?1:0)+(EKS.topn!==10?1:0); document.getElementById('ekFilterSummary').textContent='Filters and actions'+(active?' ('+active+' active)':'');
+  var ch=document.getElementById('ekChips'); ch.innerHTML=chips.map(function(c){return '<span class="fchip">'+esc(c[1])+'<button data-k="'+c[0]+'" title="Remove">&times;</button></span>';}).join('');
+  Array.prototype.forEach.call(ch.querySelectorAll('button'),function(b){ b.addEventListener('click',function(){ var k=b.dataset.k; if(k==='type')ekType='All'; else if(k==='pacs')EKS.pacs=''; else {EKS.q='';document.getElementById('ekQ').value='';} ekUpdate(); }); });
+  // focus card
+  var fc=document.getElementById('ekFocus'); var fr=EKS.pacs?base.filter(function(r){return r.name===EKS.pacs;})[0]:null;
+  if(fr){ var rk='', all=EK.rows.map(ekModel).filter(function(r){return r.has;}).sort(function(a,b){return b.pk-a.pk;}); if(fr.has) rk='#'+(all.indexOf(all.filter(function(r){return r.name===fr.name;})[0])+1)+' of '+all.length;
+    fc.innerHTML='<div class="focus"><h2>&#127919; '+esc(fr.name)+' <span class="chip">'+fr.div+'</span><span class="chip">'+(fr.ced?'Ceded':'Affiliated')+'</span><button class="x" id="ekFx">Clear focus &times;</button></h2>'+
+     (fr.has?'<div class="fgrid"><div><small>Members (A | Assoc)</small><b>'+fmt(fr.M)+'</b><small>'+fmt(fr.a)+' | '+fmt(fr.b)+'</small></div><div><small>e-KYC done</small><b>'+fmt(fr.E)+' ('+fr.pk+'%)</b><small>'+fmt(fr.ea)+' | '+fmt(fr.eb)+'</small></div><div><small>No e-KYC</small><b>'+fmt(fr.NE)+'</b><small>'+fmt(fr.a-fr.ea)+' | '+fmt(fr.b-fr.eb)+'</small></div><div><small>Change '+esc(days[1])+'</small><b>'+dtxt(fr.dl[1]||0,fr.dl[1]===null?0:1)+'</b></div><div><small>e-KYC rank</small><b>'+rk+'</b></div></div>':'<div class="fgrid"><div><small>No data uploaded for '+esc(d.date)+'</small><b>Pending</b></div></div>')+'</div>';
+    document.getElementById('ekFx').addEventListener('click',function(){ekToggle('pacs',EKS.pacs);}); } else fc.innerHTML='';
+  // KPI + big
+  var P=biPal(); var c1=T.dl[1], n1=d.date===days[1]?T.dn[1]:0, both=sel.filter(function(r){return d.date===days[1]&&r.has&&r.dl[0]!==null&&r.dl[1]!==null;}), n2=both.length;
+  var c2=both.reduce(function(n,r){return n+r.dl[0]+r.dl[1];},0), value=function(n){return T.rep?fmt(n):'&mdash;';};
+  var K=[['&#128203;','PACS reported',T.rep+' / '+T.n,esc(d.date),P[0]],['&#128101;','Total members',value(M),T.rep?'A '+fmt(T.a)+' | Assoc '+fmt(T.b):'No reports',P[1]],['&#9989;','e-KYC done',value(E),M?ek+'% | A '+fmt(T.ea)+' | Assoc '+fmt(T.eb):'No member data',P[0]],
+    ['&#9888;&#65039;','No e-KYC',value(NE),T.rep?'A '+fmt(T.a-T.ea)+' | Assoc '+fmt(T.b-T.eb):'No reports',P[3]],['&#128200;','Change '+esc(days[1]),dtxt(c1,n1),'vs '+esc(days[0])+' | '+n1+'/'+T.rep+' PACS comparable',P[1]],['&#128197;','Last 2 report days',dtxt(c2,n2),n2+' PACS with both comparisons',P[2]]];
+  document.getElementById('ekKpi').innerHTML=K.map(function(k){return '<div class="kc" style="--c:'+k[4]+'"><div class="ic">'+k[0]+'</div><div class="t"><div class="l">'+k[1]+'</div><div class="n">'+k[2]+'</div><div class="d fl" style="font-weight:600">'+k[3]+'</div></div></div>';}).join('');
+  var pending=withData.filter(function(r){return r.NE>0;}).sort(function(a,b){return b.NE-a.NE;}).slice(0,7);
+  document.getElementById('ekPending').innerHTML='<tr><th>PACS</th><th>Division</th><th>Members without e-KYC</th><th>e-KYC %</th></tr>'+(pending.length?pending.map(function(r){return '<tr data-n="'+esc(r.name)+'"><td>'+esc(biShort(r.name))+'</td><td>'+esc(r.div)+'</td><td>'+fmt(r.NE)+'</td><td>'+r.pk+'%</td></tr>';}).join(''):'<tr><td colspan="4">'+(withData.length?'No pending members in reported PACS':'No reported PACS in this view')+'</td></tr>');
+  Array.prototype.forEach.call(document.querySelectorAll('#ekPending tr[data-n]'),function(tr){tr.addEventListener('click',function(){ekToggle('pacs',tr.dataset.n);});});
+  // donut + legend
+  var DV=[T.ea,T.eb,T.a-T.ea,T.b-T.eb], DC=['#16a34a','#0ea5e9','#f59e0b','#ef4444'], DN=['e-KYC done - A class','e-KYC done - Associate','No e-KYC - A class','No e-KYC - Associate'];
+  EKS.ch.dn.data.datasets[0].data=DV; EKS.ch.dn.update();
+  document.getElementById('ekLg').innerHTML=DN.map(function(n,i){return '<div><i style="background:'+DC[i]+'"></i><span>'+n+'</span><b>'+fmt(DV[i])+'</b><em>'+pct(DV[i],M)+'%</em></div>';}).join('');
+  // affiliated vs ceded (ignores the type filter so both stay visible)
+  var all2=ekBase(true), S1=ekSumM(all2.filter(function(r){return !r.ced;})), S2=ekSumM(all2.filter(function(r){return r.ced;}));
+  var Ty=EKS.ch.ty; Ty.data.datasets[0].data=[pct(S1.ea+S1.eb,S1.a+S1.b),pct(S2.ea+S2.eb,S2.a+S2.b)]; Ty.data.datasets[0].backgroundColor=['Affiliated','Ceded'].map(function(t,i){return ekType==='All'||ekType===t?['#16a34a','#f59e0b'][i]:['#16a34a','#f59e0b'][i]+'44';}); Ty.update();
+  document.getElementById('ekTyN').textContent='Affiliated: '+S1.n+' PACS ('+dtxt(S1.dl[1],S1.dn[1])+' on '+days[1]+') | Ceded: '+S2.n+' PACS ('+dtxt(S2.dl[1],S2.dn[1])+')';
+  // movers
+  var mv=base.filter(function(r){return r.chg!==null&&r.chg!==undefined;}).sort(function(a,b){return b.chg-a.chg;}).slice(0,7);
+  document.getElementById('ekMvH').innerHTML='e-KYC done on <strong>'+esc(days[1])+'</strong> minus the previous report date - click to focus';
+  document.getElementById('ekMv').innerHTML='<tr><th>#</th><th>PACS</th><th>Change</th><th>e-KYC %</th></tr>'+(mv.length?mv.map(function(r,i){return '<tr data-n="'+esc(r.name)+'" class="'+(EKS.pacs===r.name?'sel':'')+'"><td>'+(i+1)+'</td><td style="text-align:left">'+esc(biShort(r.name))+'</td><td><b style="color:'+(r.chg>0?'#16a34a':r.chg<0?'#e11d48':'#64748b')+'">'+(r.chg>0?'+':'')+fmt(r.chg)+'</b></td><td>'+(r.pk===null?'-':r.pk+'%')+'</td></tr>';}).join(''):'<tr><td colspan="4" style="color:#94a3b8">No comparison data</td></tr>');
+  Array.prototype.forEach.call(document.querySelectorAll('#ekMv tr[data-n]'),function(tr){ tr.addEventListener('click',function(){ ekToggle('pacs',tr.dataset.n); }); });
+  // ranked bars
+  var ranked=withData.slice().sort(function(a,b){return EKS.rank==='low'?a.pk-b.pk:b.pk-a.pk;}).slice(0,EKS.topn); EKS.rk=ranked;
+  document.getElementById('ekRkT').textContent=(EKS.rank==='low'?'Lowest ':'Highest ')+(EKS.topn>=999?'':ranked.length+' ')+'PACS by e-KYC %'; document.getElementById('ekRkBox').style.height=Math.max(120,ranked.length*24+44)+'px';
+  var R=EKS.ch.rk; R.data.labels=ranked.map(function(r){var n=biShort(r.name); return n.length>24?n.slice(0,23)+'…':n;}); R.data.datasets[0].data=ranked.map(function(r){return r.pk;});
+  R.data.datasets[0].backgroundColor=ranked.map(function(r){var c=biColor(r.pk,1); return EKS.pacs&&EKS.pacs!==r.name?c.replace('hsl','hsla').replace(')',',.3)'):c;}); R.update();
+  // heat map
+  var hm=document.getElementById('ekHeat'); hm.innerHTML=biHeatHtml(base.map(function(r){return {r:r,v:r.has?r.pk:null};}),1,EKS.pacs,function(r,v){return r.name+(v!==null?' - e-KYC '+v+'% | members '+fmt(r.M):' - no data');});
+  Array.prototype.forEach.call(hm.querySelectorAll('.tile'),function(t){ t.addEventListener('click',function(){ ekToggle('pacs',t.dataset.n); }); });
+  ekTable(base,ekSumM(base),d);
+}
+function ekTable(rows,T,d){
+  var M=T.a+T.b, E=T.ea+T.eb;
+  var body=rows.map(function(r,i){
+    var h='<tr data-n="'+esc(r.name)+'" class="'+(EKS.pacs===r.name?'sel':'')+'"><td>'+(i+1)+'</td><td style="text-align:left">'+esc(r.name)+'</td><td>'+esc(r.div)+'</td><td>'+(r.ced?'<span style="color:#b45309;font-weight:600">Ceded</span>':'Affiliated')+'</td>';
+    if(r.has){ h+='<td>'+fmt(r.a)+'</td><td>'+fmt(r.b)+'</td><td><b>'+fmt(r.M)+'</b></td><td>'+fmt(r.ea)+'</td><td>'+fmt(r.eb)+'</td><td><b>'+fmt(r.E)+'</b></td><td>'+fmt(r.a-r.ea)+'</td><td>'+fmt(r.b-r.eb)+'</td><td><b>'+fmt(r.NE)+'</b></td><td class="bar"><i style="width:'+r.pk+'%;background:'+biColor(r.pk,1)+'"></i><span>'+r.pk+'%</span></td>'; }
+    else h+='<td colspan="10" style="color:#b00020">no data for '+esc(d.date)+'</td>';
+    r.dl.forEach(function(x){ h+=dcell(x); }); return h+'</tr>';
+  }).join('');
+  var tr='<tr class="tot"><td></td><td style="text-align:left">TOTAL ('+rows.length+' PACS)</td><td></td><td></td><td>'+fmt(T.a)+'</td><td>'+fmt(T.b)+'</td><td>'+fmt(M)+'</td><td>'+fmt(T.ea)+'</td><td>'+fmt(T.eb)+'</td><td>'+fmt(E)+'</td><td>'+fmt(T.a-T.ea)+'</td><td>'+fmt(T.b-T.eb)+'</td><td>'+fmt(M-E)+'</td><td>'+pct(E,M)+'%</td>'+T.dl.map(function(x,k){return dcell(T.dn[k]?x:null);}).join('')+'</tr>';
+  var head='<tr><th rowspan="2">S.No</th><th rowspan="2" style="text-align:left">PACS</th><th rowspan="2">Division</th><th rowspan="2">Type</th><th colspan="3">Total Members (ERP)</th><th colspan="3">eKYC done</th><th colspan="3">No eKYC (Members - eKYC done)</th><th rowspan="2">eKYC %</th><th colspan="2">eKYC done - change vs the day before</th></tr>'+
+    '<tr><th>A class</th><th>Associate</th><th>Total</th><th>A class</th><th>Associate</th><th>Total</th><th>A class</th><th>Associate</th><th>Total</th>'+d.days.map(function(x){return '<th>'+esc(x)+'</th>';}).join('')+'</tr>';
+  var t=document.getElementById('ekTab'); t.innerHTML=head+body+tr;
+  Array.prototype.forEach.call(t.querySelectorAll('tr[data-n]'),function(r){ r.addEventListener('click',function(){ ekToggle('pacs',r.dataset.n); }); });
+}
+function ekCsv(){
+  var rows=ekBase(), q=function(x){return '"'+String(x===null||x===undefined?'':x).replace(/"/g,'""')+'"';}, d=EK;
+  var head=['S.No','PACS','Division','Type','Members A','Members Assoc','Members Total','eKYC A','eKYC Assoc','eKYC Total','No eKYC Total','eKYC %','Change '+d.days[0],'Change '+d.days[1]];
+  var csv=[head.map(q).join(',')].concat(rows.map(function(r){return [r.sno,r.name,r.div,r.ced?'Ceded':'Affiliated',r.a,r.b,r.M,r.ea,r.eb,r.E,r.NE,r.pk,r.dl[0],r.dl[1]].map(q).join(',');})).join('\r\n');
+  var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'})); a.download='PACS_wise_eKYC_'+d.date+'.csv'; document.body.appendChild(a); a.click(); a.remove();
+}
+</script>

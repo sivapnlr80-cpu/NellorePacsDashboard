@@ -1,0 +1,353 @@
+<style>
+  /* ===== Interactive overview (Power BI style) - themes via CSS variables ===== */
+  .bi{--th:#0a7d36;--th2:#16a34a;--ths:#e5f4ea;--pg:#eef5f0;--card:#fff;--ink:#0f172a;--ink2:#475569;--mut:#94a3b8;--line:#e3e8ee;--shadow:0 2px 4px rgba(15,23,42,.05),0 8px 22px rgba(15,23,42,.07);
+    color:var(--ink);background:var(--pg);border-radius:20px;padding:14px;margin-top:14px;font-family:'Inter',system-ui,sans-serif}
+  .bi.dark{--pg:#0b1220;--card:#111a2e;--ink:#e5e7eb;--ink2:#9fb0c8;--mut:#64748b;--line:#22304a;--shadow:0 6px 22px rgba(0,0,0,.45);--ths:#16233d}
+  .bi *{box-sizing:border-box}
+  .bi-banner{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:linear-gradient(100deg,var(--th),var(--th2));color:#fff;border-radius:16px;padding:16px 22px;box-shadow:var(--shadow)}
+  .bi-banner h2{margin:0;font-size:24px;font-weight:800;letter-spacing:.02em;text-transform:uppercase;line-height:1.15}
+  .bi-banner p{margin:3px 0 0;font-size:13.5px;font-weight:500;opacity:.92}
+  .bi-bt{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .bi-bt .btn{background:#fff;color:var(--th);border:0;box-shadow:0 3px 10px rgba(0,0,0,.18);padding:8px 14px;font-size:13px}
+  .dots{display:flex;gap:6px;align-items:center;background:rgba(255,255,255,.18);padding:5px 8px;border-radius:999px}
+  .dots i{width:18px;height:18px;border-radius:50%;cursor:pointer;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3);transition:transform .15s} .dots i:hover{transform:scale(1.2)} .dots i.on{outline:2px solid #fff;outline-offset:2px;transform:scale(1.15)}
+  .bi-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:12px}   /* the six numbers stay on ONE line */
+  @media(max-width:980px){.bi-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media(max-width:560px){.bi-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .kc{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:14px;padding:10px 9px;box-shadow:var(--shadow);transition:transform .18s;min-width:0}
+  .kc:hover{transform:translateY(-2px)}
+  .kc .ic{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:16px;color:#fff;background:var(--c,var(--th2))}
+  .kc .t{min-width:0;flex:1} .kc .l{font-size:10px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;color:var(--ink2);line-height:1.15}
+  .kc .n{font-size:19px;font-weight:800;line-height:1.2;white-space:nowrap} .kc .n small{font-size:11px;font-weight:600;color:var(--mut)}
+  .kc .d{font-size:10.5px;font-weight:700;line-height:1.25} .d.up{color:#16a34a} .d.dn{color:#e11d48} .d.fl{color:var(--mut)}
+  .bi-big{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:10px}
+  .bg{position:relative;background:var(--card);border-radius:14px;padding:10px 14px 10px;text-align:center;box-shadow:var(--shadow)}
+  .bg .n{font-size:30px;font-weight:800;line-height:1.1;letter-spacing:-.02em;color:var(--c)} .bg .l{font-size:14px;font-weight:700;margin-top:1px}
+  .bg .bdg{position:absolute;right:10px;top:8px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:14px;font-weight:800;background:var(--c)}
+  .bg .pr{display:flex;align-items:center;gap:8px;margin-top:7px} .bg .pr .bar{flex:1;height:7px;border-radius:99px;background:var(--ths);overflow:hidden} .bg .pr .bar i{display:block;height:100%;border-radius:99px;background:var(--c);transition:width .6s}
+  .bg .pr b{font-size:13px;color:var(--c)} .bg .sb{font-size:11.5px;color:var(--ink2);margin-top:2px}
+  .bi-filters{margin-top:12px;padding:10px 16px 12px;border-radius:16px;background:linear-gradient(180deg,#ffffff 0%,var(--ths) 100%);border:1px solid var(--th2)}
+  .bi-filters summary,.bi-details summary{cursor:pointer;font-weight:800;color:var(--th);padding:4px 0}
+  .bi-filters[open] summary{margin-bottom:10px}
+  .bi-filters .seg{background:rgba(255,255,255,.85);border:1px solid var(--line)}
+  .bi-filters .seg button.on{background:var(--th2);color:#fff;box-shadow:0 2px 6px rgba(10,125,54,.4)}
+  .bi.dark .bi-filters{background:linear-gradient(180deg,var(--card),var(--ths))}
+  .bi-fr{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+  .bi-g{display:flex;align-items:center;gap:7px} .bi-g label{font-size:11.5px;font-weight:800;color:var(--ink2)}
+  .seg{display:inline-flex;padding:3px;background:var(--ths);border-radius:10px;gap:2px}
+  .seg button{border:0;background:transparent;padding:5px 12px;border-radius:8px;font:600 12.5px Inter,sans-serif;color:var(--ink2);cursor:pointer;transition:all .18s}
+  .seg button:hover{color:var(--th)} .seg button.on{background:var(--card);color:var(--th);box-shadow:0 1px 5px rgba(15,23,42,.2)}
+  .bi-fr input[type=text],.bi-fr select{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:13px;font-family:inherit} .bi-fr input[type=text]{width:160px}
+  .bi-act{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+  .bi .rst.wa{background:#25D366;color:#fff;box-shadow:0 3px 9px rgba(37,211,102,.45)}
+  .bi .rst{background:var(--ths);color:var(--th);border:0;border-radius:10px;padding:7px 14px;font-weight:700;font-size:12.5px;cursor:pointer}
+  .bi-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .fchip{display:inline-flex;align-items:center;gap:6px;padding:3px 6px 3px 11px;border-radius:999px;background:var(--ths);border:1px solid var(--th2);color:var(--th);font-size:12px;font-weight:700}
+  .fchip button{border:0;background:var(--th2);color:#fff;width:18px;height:18px;border-radius:50%;line-height:16px;font-size:12px;cursor:pointer;padding:0}
+  .bi-g2{display:grid;gap:12px;margin-top:12px;grid-template-columns:repeat(12,minmax(0,1fr))}
+  .bc{background:var(--card);border-radius:18px;padding:14px 16px;box-shadow:var(--shadow);min-width:0}
+  .bc h3{margin:0 0 2px;font-size:16px;font-weight:800;display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--ink)}
+  .bc .h{font-size:11.5px;color:var(--mut);margin:0 0 8px}
+  .c12{grid-column:span 12}.c8{grid-column:span 8}.c7{grid-column:span 7}.c6{grid-column:span 6}.c5{grid-column:span 5}.c4{grid-column:span 4}.c3{grid-column:span 3}
+  @media(max-width:1000px){.c8,.c7,.c6,.c5,.c4,.c3{grid-column:span 12}}
+  .cv{position:relative;width:100%}
+  .dn{display:flex;align-items:center;gap:8px;flex-wrap:wrap} .dn .cv{flex:1 1 150px;min-width:150px}
+  .lg{flex:1 1 150px;display:flex;flex-direction:column;gap:9px}
+  .lg div{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer} .lg i{width:12px;height:12px;border-radius:50%;flex:none} .lg span{flex:1} .lg b{font-weight:800} .lg em{font-style:normal;color:var(--mut);font-size:12.5px;min-width:48px;text-align:right}
+  .lg div.off{opacity:.35}
+  table.al{width:100%;border-collapse:collapse;font-size:13px} table.al th{text-align:left;font-size:11.5px;color:var(--ink2);padding:4px 6px;border-bottom:2px solid var(--line)} table.al td{padding:7px 6px;border-bottom:1px solid var(--line);color:var(--ink)}
+  table.al tr{cursor:pointer} table.al tr:hover td{background:var(--ths)} table.al tr.sel td{background:var(--ths);font-weight:700}
+  .tg{display:inline-block;padding:2px 10px;border-radius:7px;font-size:11.5px;font-weight:800;color:#fff}
+  .heat{display:block;padding:2px}
+  .hcols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}   /* Strong | Medium | Weak side by side */
+  @media(max-width:900px){.hcols{grid-template-columns:1fr}}
+  .hg{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;margin-top:6px}
+  .hcol .hgrp{margin-top:0} .hgrp small{font-size:11px;color:var(--mut);font-weight:500}
+  .tile{border-radius:10px;padding:7px 8px;min-height:56px;color:#0f172a;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;border:2px solid transparent;transition:transform .15s,box-shadow .15s;overflow:hidden}
+  .tile:hover{transform:translateY(-2px) scale(1.03);box-shadow:0 8px 18px rgba(15,23,42,.3);z-index:2}
+  .tile.sel{border-color:#0f172a;box-shadow:0 0 0 3px var(--th2)} .tile.dim{opacity:.32}
+  .tile b{font-size:11.5px;line-height:1.2;font-weight:700} .tile span{font-size:15px;font-weight:800}
+  .tile.na{background:repeating-linear-gradient(45deg,#f1f5f9,#f1f5f9 6px,#e2e8f0 6px,#e2e8f0 12px)!important;color:#64748b}
+  .hgrp{grid-column:1/-1;margin:8px 0 2px;padding:4px 10px;border-left:5px solid var(--c);background:var(--ths);border-radius:0 8px 8px 0;font-size:12.5px;color:var(--ink2)} .hgrp b{color:var(--c);font-size:13.5px}
+  .legend{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--mut);margin:0 0 8px} .legend i{display:block;width:140px;height:8px;border-radius:6px;background:linear-gradient(90deg,hsl(0,78%,62%),hsl(45,85%,60%),hsl(125,60%,52%))}
+  .focus{margin-top:12px;border-radius:18px;padding:14px 18px;background:linear-gradient(120deg,var(--th),var(--th2));color:#fff;box-shadow:var(--shadow)}
+  .focus h2{margin:0;font-size:18px;font-weight:800;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .focus .chip{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:99px;padding:1px 10px;font-size:12px}
+  .fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:10px}
+  .fgrid div{background:rgba(255,255,255,.14);border-radius:12px;padding:8px 10px} .fgrid small{display:block;font-size:11px;opacity:.8} .fgrid b{font-size:19px}
+  .focus .x{margin-left:auto;background:rgba(255,255,255,.22);border:0;color:#fff;border-radius:9px;padding:5px 12px;font-weight:700;cursor:pointer}
+  .bi-t th{background:var(--ths);color:var(--th)} .bi-t td.bar{position:relative;text-align:right;padding-right:10px;min-width:96px} .bi-t td.bar i{position:absolute;left:0;top:3px;bottom:3px;border-radius:0 6px 6px 0;opacity:.3} .bi-t td.bar span{position:relative;font-weight:700}
+  .bi-t td{color:var(--ink);border-color:var(--line)} .bi-t tr.sel td{background:var(--ths)} .bi-t tr{cursor:pointer}
+  .bi .tw{border-color:var(--line)}
+  .ld{margin-top:14px;padding:22px;border-radius:18px;background:#fff;box-shadow:0 8px 24px rgba(15,23,42,.08);text-align:center;color:#475569;font-size:14px}
+  .ld .sp{width:34px;height:34px;margin:0 auto 10px;border-radius:50%;border:4px solid #d7efe0;border-top-color:#16a34a;animation:ldspin .8s linear infinite}
+  @keyframes ldspin{to{transform:rotate(360deg)}}
+  .ld .sk{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+  .ld .sk i{height:64px;border-radius:12px;background:linear-gradient(90deg,#eef3f0 25%,#e1ece6 50%,#eef3f0 75%);background-size:200% 100%;animation:ldsh 1.2s linear infinite}
+  @keyframes ldsh{to{background-position:-200% 0}}
+  .bi-hint{font-size:11.5px;color:var(--mut);margin-top:6px}
+  .snap{margin-top:12px;display:none;gap:16px;flex-wrap:wrap;background:var(--card);border-radius:18px;padding:16px;box-shadow:var(--shadow)}
+  .snap.on{display:flex} .snap canvas{width:420px;max-width:100%;height:auto;border-radius:12px;box-shadow:0 6px 24px rgba(15,23,42,.25)}
+  .snap .ctl2{flex:1;min-width:240px;display:flex;flex-direction:column;gap:10px} .snap h3{margin:0;font-size:17px} .snap .dots{background:var(--ths);width:fit-content}
+  .snap button{padding:10px 16px;border:0;border-radius:10px;font:700 14px Inter,sans-serif;cursor:pointer;color:#fff;background:#16a34a;width:fit-content} .snap button.s2{background:var(--ths);color:var(--th)}
+  .snap p{margin:0;font-size:12.5px;color:var(--ink2)}
+</style>
+<script>
+/* Power BI style overview: slicers, cross-filtering, drill-through, themes, WhatsApp snapshot. Data = getDashboard() */
+var BI={d:null,rows:[],f:{div:'',st:'',pacs:'',reason:-1,q:''},metric:'pk',rank:'low',topn:10,sortK:'pk',sortD:1,ch:{},theme:'govt'};
+var BI_REASON=['No eKYC','Short SC','Membership < 30 days','Others'];
+var BI_MET={pk:{n:'e-KYC %',good:1},pe:{n:'Eligible %',good:1},pi:{n:'In-eligible %',good:0}};
+var BI_TH={
+  govt:{n:'Govt Green',h1:'#0a7d36',h2:'#16a34a',pg:'#eef5f0',ths:'#e5f4ea',pal:['#16a34a','#0ea5e9','#f59e0b','#ef4444']}
+};
+function $b(i){return document.getElementById(i);}
+function biLoading(msg){ return '<div class="ld"><div class="sp"></div><b>'+msg+'</b><div style="font-size:12px;margin-top:2px;color:#94a3b8">Loading the latest numbers - please wait a few seconds</div><div class="sk"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>'; }
+function biShort(n){return String(n).replace(/\s*(P\.?A\.?C\.?S\.?|C\.?A\.?C\.?S\.?)\s*$/i,'').replace(/^Sri\s+/i,'').trim()||n;}
+function biPal(){return BI_TH[BI.theme].pal;}
+function biMake(r){
+  var o={sno:r.sno,name:r.name,div:r.div,has:!!r.has,yd:!!r.yd,ready:r.ready,v:r.v,pv:r.pv,h:(BI.d.hist||{})[r.name]||[]};
+  if(r.v){var t=tot(r.v); o.F=t.F;o.I=t.I;o.L=t.L;o.P=t.P;o.PT=t.PT;o.pe=pct(t.I,t.F);o.pk=pct(t.L,t.F);o.pi=pct(t.PT,t.F);}
+  else{o.F=o.I=o.L=o.PT=o.pe=o.pk=o.pi=null;o.P=[0,0,0,0];}
+  return o;
+}
+function biMval(r){ if(r.F===null) return null; if(BI.f.reason>=0&&BI.metric==='pi') return r.F?Math.round(r.P[BI.f.reason]*1000/r.F)/10:0; return r[BI.metric]; }
+function biMname(){ return BI.f.reason>=0&&BI.metric==='pi'?BI_REASON[BI.f.reason]+' %':BI_MET[BI.metric].n; }
+function biScore(v,good){ if(v===null) return null; var x=Math.max(0,Math.min(100,v)); if(!good) x=BI.cs&&BI.cs.mx>BI.cs.mn?100*(1-(v-BI.cs.mn)/(BI.cs.mx-BI.cs.mn)):100-x; return x; }   // 0 (weak) .. 100 (strong)
+function biColor(v,good){ if(v===null)return '#e2e8f0'; var x=biScore(v,good); var h=x<50?x*0.9:45+(x-50)*1.6; return 'hsl('+Math.round(h)+','+(x<50?78:70)+'%,'+(x<50?64:60)+'%)'; }
+/* heat map: strongest PACS first, weakest last, in three labelled bands; PACS without data at the end. items = [{r:row, v:value|null}] */
+function biHeatHtml(items,good,selName,tip){
+  var tile=function(it){ var r=it.r, has=it.v!==null; return '<div class="tile '+(has?'':'na')+(selName===r.name?' sel':'')+(selName&&selName!==r.name?' dim':'')+'" data-n="'+esc(r.name)+'" style="background:'+(has?biColor(it.v,good):'')+'" title="'+esc(tip(r,it.v))+'"><b>'+esc(biShort(r.name))+'</b><span>'+(has?it.v+'%':'-')+'</span></div>'; };
+  var ok=items.filter(function(i){return i.v!==null;}).map(function(i){return {r:i.r,v:i.v,x:biScore(i.v,good)};}).sort(function(a,b){return b.x-a.x||a.r.name.localeCompare(b.r.name);});
+  var bands=good?
+    [['Strong',function(x){return x>80;},'#16a34a','above 80%'],['Medium',function(x){return x>=50&&x<=80;},'#d97706','50% to 80%'],['Low',function(x){return x<50;},'#dc2626','below 50%']]:
+    [['Strong',function(x){return x>=70;},'#16a34a','lowest in-eligible (relative)'],['Medium',function(x){return x>=50&&x<70;},'#d97706','middle (relative)'],['Low',function(x){return x<50;},'#dc2626','highest in-eligible (relative)']], out='';
+  var cols='';
+  bands.forEach(function(bd){ var g=ok.filter(function(i){return bd[1](i.x);}); cols+='<div class="hcol"><div class="hgrp" style="--c:'+bd[2]+'"><b>'+bd[0]+'</b> - '+g.length+' PACS<br><small>'+bd[3]+' &#8212; '+(good?'highest to lowest':'best to weakest')+'</small></div><div class="hg">'+g.map(tile).join('')+'</div></div>'; });
+  out='<div class="hcols">'+cols+'</div>';
+  var nd=items.filter(function(i){return i.v===null;}); if(nd.length) out+='<div class="hgrp" style="--c:#94a3b8;margin-top:12px"><b>No data</b> - '+nd.length+' PACS (not uploaded)</div><div class="hg">'+nd.map(tile).join('')+'</div>';
+  return out||'<div class="load">No PACS match the filters</div>';
+}
+function biBase(){ var f=BI.f, q=f.q.toLowerCase(); return BI.rows.filter(function(r){return (!f.div||r.div===f.div)&&(!f.st||(f.st==='rep'?r.has:f.st==='pen'?!r.has:f.st==='ready'?r.has&&r.ready==='Yes':f.st==='notready'?r.has&&r.ready==='No':r.has&&r.ready!=='Yes'&&r.ready!=='No'))&&(!q||r.name.toLowerCase().indexOf(q)>=0);}); }
+function biSel(){ return BI.f.pacs?biBase().filter(function(r){return r.name===BI.f.pacs;}):biBase(); }
+function biAgg(rs){
+  var a={n:rs.length,rep:0,pend:0,ready:0,notready:0,unknown:0,F:0,I:0,L:0,PT:0,P:[0,0,0,0],dF:0,dI:0,dL:0,dP:0,cmp:0};
+  rs.forEach(function(r){ if(r.has){a.rep++;a.F+=r.F;a.I+=r.I;a.L+=r.L;a.PT+=r.PT;for(var k=0;k<4;k++)a.P[k]+=r.P[k]; if(r.ready==='Yes')a.ready++; else if(r.ready==='No')a.notready++; else a.unknown++;
+    if(r.pv){var p=tot(r.pv);a.cmp++;a.dF+=r.F-p.F;a.dI+=r.I-p.I;a.dL+=r.L-p.L;a.dP+=r.PT-p.PT;}} else a.pend++; });
+  return a;
+}
+function biSeries(rs,fn){ var n=(BI.d.dates||[]).length, out=[]; for(var i=0;i<n;i++){var F=0,I=0,L=0,P=0,c=0; rs.forEach(function(r){var x=r.h[i]; if(x){c++;F+=x[0];I+=x[1];L+=x[2];P+=x[3];}}); out.push(c?fn(F,I,L,P,c):null);} return out; }
+function biDelta(v,cmp,reported){ if(!cmp) return 'No comparison for '+esc(BI.d.yesterday); return (v>0?'+':'')+fmt(v)+' vs '+esc(BI.d.yesterday)+' ('+cmp+'/'+reported+' PACS comparable)'; }
+function biTag(v){ return v<40?['Critical','#dc2626']:v<60?['High','#ea580c']:v<80?['Medium','#d97706']:['Good','#16a34a']; }
+
+/* ---------- themes ---------- */
+function biTheme(k,noUpdate){
+  if(!BI_TH[k]) k='govt'; BI.theme=k; try{localStorage.setItem('biTheme',k);}catch(e){}
+  BI.theme='govt'; var t=BI_TH.govt, r=$b('biRoot'); if(r){ r.className='bi'+(t.dark?' dark':''); r.style.setProperty('--th',t.h1); r.style.setProperty('--th2',t.h2); r.style.setProperty('--pg',t.pg); r.style.setProperty('--ths',t.ths); }
+  try{ Chart.defaults.color=t.dark?'#cbd5e1':'#475569'; Chart.defaults.borderColor=t.dark?'rgba(148,163,184,.18)':'rgba(148,163,184,.25)'; }catch(e){}
+  Array.prototype.forEach.call(document.querySelectorAll('.dots i'),function(i){ i.className=i.dataset.t===k?'on':''; });
+  if(!noUpdate&&BI.d){ biUpdate(); if($b('snap')&&$b('snap').classList.contains('on')) biSnap(); }
+}
+function biDots(){ return ''; }
+
+/* ---------- build the page ---------- */
+function biRender(d){
+  Object.keys(BI.ch).forEach(function(k){try{BI.ch[k].destroy();}catch(e){}}); BI.ch={}; BI.d=d;
+  var out=$b('out'); if(d.empty){out.innerHTML='<div class="note">'+esc(d.note||'No data stored yet.')+'</div>';return;}
+  $b('asOn').textContent='End-of-day progress as on '+d.date; $b('dsel').value=d.date.split('-').reverse().join('-');
+  BI.rows=d.rows.map(biMake); if(BI.f.pacs&&!BI.rows.some(function(r){return r.name===BI.f.pacs;})) BI.f.pacs='';
+  var h='<div class="bi" id="biRoot">'+(d.note?'<div class="note" style="margin:0 0 10px">'+esc(d.note)+'</div>':'')+
+   '<div class="bi-banner"><div><h2>Voter &amp; e-KYC Progress Dashboard</h2><p>SPSR Nellore District - As on '+esc(d.date)+'</p></div>'+
+   '</div>'+
+   '<details class="bi-filters"'+(window.matchMedia('(min-width: 761px)').matches?' open':'')+'><summary id="bFilterSummary">Filters and actions</summary><div class="bi-fr">'+
+    '<div class="bi-g"><label>View:</label><div class="seg" data-s="scope"><button data-v="district">District</button><button data-v="division">Division</button></div><div class="seg" data-s="div" id="segDiv" style="display:none"><button data-v="Nellore">Nellore</button><button data-v="Kavali">Kavali</button></div></div>'+
+    '<div class="bi-g"><label>Status:</label><div class="seg" data-s="st"><button data-v="">All</button><button data-v="rep">Reported</button><button data-v="pen">Pending</button></div></div>'+
+    '<div class="bi-g"><label>Measure:</label><div class="seg" data-s="metric"><button data-v="pk">e-KYC %</button><button data-v="pe">Eligible %</button><button data-v="pi">In-eligible %</button></div></div>'+
+    '<div class="bi-g"><label>Show:</label><select id="bRank"><option value="low">Lowest first</option><option value="high">Highest first</option></select><select id="bTop"><option value="10">10</option><option value="15">15</option><option value="25">25</option><option value="999">All</option></select></div>'+
+    '<div class="bi-g"><input type="text" id="bQ" placeholder="Search PACS..."></div><span class="bi-act"><button class="rst wa" type="button" id="bSnap">&#128228; WhatsApp snapshot</button><button class="rst" type="button" id="bClear">&#9776; Reset filters</button></span>'+
+   '</div><div class="bi-chips" id="bChips"></div></details>'+
+   '<div class="snap" id="snap"><canvas id="snapCv" width="1080" height="1500"></canvas><div class="ctl2"><h3>Snapshot for WhatsApp</h3><p id="snapNote"></p>'+
+     '<button type="button" id="bShare">&#128172; Share on WhatsApp</button><button type="button" class="s2" id="bDl">&#11015; Download image</button><button type="button" class="s2" id="bCopy">&#128203; Copy image</button><p id="snapMsg"></p></div></div>'+
+   '<div id="bFocus"></div>'+
+   '<div class="bi-kpis" id="bKpi"></div>'+
+   '<div class="bi-g2">'+
+    '<div class="bc c12"><h3>Needs attention</h3><div class="h" id="naH"></div><div style="overflow:auto"><table class="al" id="bAl"></table></div></div>'+
+    '<div class="bc c4"><h3>In-eligible by reason</h3><div class="h">Click a slice or a name to rank PACS by that reason.</div><div class="dn"><div class="cv" style="height:190px"><canvas id="cReason"></canvas></div><div class="lg" id="lgR"></div></div></div>'+
+    '<div class="bc c4"><h3>Daily trend</h3><div class="h">Click a point to open that day.</div><div class="cv" style="height:230px"><canvas id="cTrend"></canvas></div></div>'+
+    '<div class="bc c4"><h3>Reporting status</h3><div class="h">Ready for elections / reported / pending.</div><div class="dn"><div class="cv" style="height:190px"><canvas id="cStat"></canvas></div><div class="lg" id="lgS"></div></div></div>'+
+    '<div class="bc c12"><h3>Division comparison</h3><div class="h">Click a bar to filter.</div><div class="cv" style="height:250px"><canvas id="cDiv"></canvas></div></div>'+
+    '<details class="bc c12 bi-details" id="rankDetails"><summary id="rkT"></summary><div class="h">Click a bar to focus on that PACS.</div><div class="cv" id="rkBox"><canvas id="cRank"></canvas></div></details>'+
+    '<details class="bc c12 bi-details"><summary id="hmT">PACS heat map</summary><div class="legend"><span>Low</span><i></i><span>Strong</span><span style="margin-left:14px">Sorted strongest to lowest. Hatched = no data uploaded</span></div><div class="heat" id="bHeat"></div></details>'+
+    '<div class="bc c12"><h3>PACS wise status <button class="btn sec" type="button" id="bCsv" style="padding:4px 12px;font-size:12px;margin-left:auto">&#11015; Export CSV</button></h3><div class="tw"><table id="bTab" class="bi-t"></table></div><div class="bi-hint" id="bCnt"></div></div>'+
+   '</div></div>';
+  out.innerHTML=h; biTheme(BI.theme,true); biWire(); biCharts(); biUpdate();
+}
+function biWire(){
+  Array.prototype.forEach.call(document.querySelectorAll('.seg'),function(s){ s.addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; var k=s.dataset.s; if(k==='metric'){BI.metric=b.dataset.v;} else if(k==='scope'){BI.f.div=b.dataset.v==='district'?'':(BI.f.div||'Nellore'); BI.f.pacs='';} else {BI.f[k]=b.dataset.v; BI.f.pacs='';} biUpdate(); }); });
+  $b('bRank').addEventListener('change',function(){BI.rank=this.value;biUpdate();}); $b('bTop').addEventListener('change',function(){BI.topn=+this.value;biUpdate();});
+  $b('bQ').addEventListener('input',function(){BI.f.q=this.value;biUpdate();});
+  $b('bClear').addEventListener('click',function(){BI.f={div:'',st:'',pacs:'',reason:-1,q:''};BI.metric='pk';BI.rank='low';BI.topn=10;$b('bQ').value='';biUpdate();});
+  $b('rankDetails').addEventListener('toggle',function(){if(this.open&&BI.ch.rank) BI.ch.rank.resize();});
+  $b('bCsv').addEventListener('click',biCsv);
+  $b('bSnap').addEventListener('click',function(){ var s=$b('snap'); s.classList.toggle('on'); if(s.classList.contains('on')){ biSnap(); try{s.scrollIntoView({behavior:'smooth',block:'start'});}catch(e){} } });
+  $b('bShare').addEventListener('click',biShare); $b('bDl').addEventListener('click',function(){biSave();}); $b('bCopy').addEventListener('click',biCopy);
+}
+function biToggle(k,v){ BI.f[k]=BI.f[k]===v?(k==='reason'?-1:''):v; if(k==='reason'&&BI.f.reason>=0){BI.metric='pi';BI.rank='high';$b('rankDetails').open=true;} biUpdate(); }
+function biCharts(){
+  var pt=function(e,els){e.native.target.style.cursor=els.length?'pointer':'default';};
+  var base={responsive:true,maintainAspectRatio:false,animation:{duration:500},plugins:{legend:{display:false}}};
+  BI.ch.trend=new Chart($b('cTrend'),{data:{labels:[],datasets:[
+    {type:'bar',label:'PACS reported',data:[],borderRadius:6,yAxisID:'y',order:3},
+    {type:'line',label:'Eligible %',data:[],yAxisID:'y1',tension:.35,pointRadius:3,pointHoverRadius:6,spanGaps:true,fill:false,order:1},
+    {type:'line',label:'e-KYC %',data:[],yAxisID:'y1',tension:.35,pointRadius:3,pointHoverRadius:6,spanGaps:true,fill:true,order:2}]},
+    options:Object.assign({},base,{plugins:{legend:{display:true,labels:{boxWidth:10,usePointStyle:true,font:{size:11}}}},interaction:{mode:'index',intersect:false},scales:{y:{beginAtZero:true,ticks:{precision:0},grid:{display:false},title:{display:true,text:'PACS'}},y1:{position:'right',min:0,max:100,title:{display:true,text:'%'}}},
+      onClick:function(e,els,ch){ var p=ch.getElementsAtEventForMode(e,'index',{intersect:false},true)[0]; if(!p) return; var s=(BI.d.dfull||[])[p.index]; if(s){ $b('dsel').value=s.split('-').reverse().join('-'); load(); } },onHover:pt})});
+  var ctr=function(txt){return {id:'ctr',afterDraw:function(ch){ var a=ch.chartArea, g=ch.ctx, s=ch.data.datasets[0].data.reduce(function(x,y){return x+y;},0); g.save(); g.textAlign='center'; g.fillStyle=getComputedStyle($b('biRoot')).color; g.font='800 21px Inter'; g.fillText(fmt(s),(a.left+a.right)/2,(a.top+a.bottom)/2+4); g.font='600 11px Inter'; g.fillStyle='#94a3b8'; g.fillText(txt,(a.left+a.right)/2,(a.top+a.bottom)/2+21); g.restore(); }};};
+  BI.ch.reason=new Chart($b('cReason'),{type:'doughnut',data:{labels:BI_REASON,datasets:[{data:[0,0,0,0],backgroundColor:[],borderWidth:3,borderColor:'transparent',hoverOffset:6}]},options:Object.assign({},base,{cutout:'62%',onClick:function(e,els){ if(els.length) biToggle('reason',els[0].index); },onHover:pt}),plugins:[ctr('in-eligible')]});
+  BI.ch.stat=new Chart($b('cStat'),{type:'doughnut',data:{labels:['Ready','Reported (not ready)','Ready status unknown','Pending'],datasets:[{data:[0,0,0,0],backgroundColor:[],borderWidth:3,borderColor:'transparent',hoverOffset:6}]},  options:Object.assign({},base,{cutout:'62%',onClick:function(e,els){ if(els.length) biToggle('st',['ready','notready','unknown','pen'][els[0].index]); },onHover:pt}),plugins:[ctr('PACS')]});
+  BI.ch.div=new Chart($b('cDiv'),{type:'bar',data:{labels:['Nellore','Kavali'],datasets:[{label:'Eligible %',data:[],borderRadius:5},{label:'e-KYC %',data:[],borderRadius:5},{label:'In-eligible %',data:[],borderRadius:5}]},
+    options:Object.assign({},base,{indexAxis:'y',plugins:{legend:{display:true,labels:{boxWidth:10,usePointStyle:true,font:{size:11}}}},scales:{x:{min:0,max:100}},onClick:function(e,els){ if(els.length) biToggle('div',['Nellore','Kavali'][els[0].index]); },onHover:pt})});
+  BI.ch.rank=new Chart($b('cRank'),{type:'bar',data:{labels:[],datasets:[{data:[],backgroundColor:[],borderRadius:5,barThickness:15}]},
+    options:Object.assign({},base,{indexAxis:'y',plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){var x=BI.rk[c.dataIndex]; return x?biMname()+': '+x.v+'%  |  members '+fmt(x.r.F)+'  |  e-KYC '+fmt(x.r.L):'';}}}},scales:{x:{min:0,max:100},y:{grid:{display:false},ticks:{font:{size:11}}}},
+      onClick:function(e,els){ if(els.length&&BI.rk[els[0].index]) biToggle('pacs',BI.rk[els[0].index].r.name); },onHover:pt})});
+}
+
+/* ---------- refresh every visual from the filter state ---------- */
+function biUpdate(){
+  var f=BI.f, base=biBase(), sel=biSel(), A=biAgg(sel), M=BI_MET[BI.metric], withData=base.filter(function(r){return r.has;}), P=biPal();
+  var mv=withData.map(biMval); BI.cs=M.good||!mv.length?null:{mn:Math.min.apply(null,mv),mx:Math.max.apply(null,mv)};
+  var amax=BI.metric==='pi'?undefined:100; BI.ch.rank.options.scales.x.max=amax;
+  Array.prototype.forEach.call(document.querySelectorAll('.seg'),function(s){ var cur=s.dataset.s==='metric'?BI.metric:s.dataset.s==='scope'?(f.div?'division':'district'):f[s.dataset.s]; Array.prototype.forEach.call(s.children,function(b){ b.className=b.dataset.v===cur?'on':''; }); });
+  $b('bRank').value=BI.rank; $b('bTop').value=String(BI.topn); $b('segDiv').style.display=f.div?'':'none';
+  var scopeN=f.div?f.div+' Division':'District', hd=document.querySelector('.bi-banner h2'), hp=document.querySelector('.bi-banner p');
+  if(hd) hd.textContent=(f.div?f.div+' Division - ':'')+'Voter & e-KYC Progress'; if(hp) hp.textContent='SPSR Nellore District - As on '+BI.d.date;
+  var chips=[]; if(f.st)chips.push(['st','Status: '+({rep:'Reported',pen:'Pending',ready:'Ready for elections',notready:'Reported (not ready)',unknown:'Ready status unknown'}[f.st])]); if(f.reason>=0)chips.push(['reason','Reason: '+BI_REASON[f.reason]]); if(f.pacs)chips.push(['pacs','PACS: '+biShort(f.pacs)]); if(f.q)chips.push(['q','Search: '+f.q]);
+  var active=chips.length+(f.div?1:0)+(BI.metric!=='pk'?1:0)+(BI.rank!=='low'?1:0)+(BI.topn!==10?1:0); $b('bFilterSummary').textContent='Filters and actions'+(active?' ('+active+' active)':'');
+  $b('bChips').innerHTML=chips.map(function(c){return '<span class="fchip">'+esc(c[1])+'<button data-k="'+c[0]+'" title="Remove">&times;</button></span>';}).join('');
+  Array.prototype.forEach.call($b('bChips').querySelectorAll('button'),function(b){ b.addEventListener('click',function(){ var k=b.dataset.k; BI.f[k]=k==='reason'?-1:''; if(k==='q')$b('bQ').value=''; biUpdate(); }); });
+  // focus card
+  var fc=$b('bFocus'); if(f.pacs){ var r=BI.rows.filter(function(x){return x.name===f.pacs;})[0], rk='', avg='';
+    if(r&&r.has){ var peers=BI.rows.filter(function(x){return x.has;}).sort(function(a,b){return b.pk-a.pk;}); rk='#'+(peers.indexOf(r)+1)+' of '+peers.length; var dv=BI.rows.filter(function(x){return x.has&&x.div===r.div;}), da=pct(dv.reduce(function(s,x){return s+x.L;},0),dv.reduce(function(s,x){return s+x.F;},0)); avg=(r.pk>=da?'+':'')+(Math.round((r.pk-da)*10)/10)+' pts vs '+r.div+' avg ('+da+'%)'; }
+    fc.innerHTML=r?'<div class="focus"><h2>&#127919; '+esc(r.name)+' <span class="chip">'+r.div+' division</span><span class="chip">'+(r.has?'Reported':'Pending')+'</span>'+(r.ready?'<span class="chip">Ready: '+esc(r.ready)+'</span>':'')+'<button class="x" id="bFx">Clear focus &times;</button></h2>'+
+      (r.has?'<div class="fgrid"><div><small>Members</small><b>'+fmt(r.F)+'</b></div><div><small>Eligible</small><b>'+fmt(r.I)+' ('+r.pe+'%)</b></div><div><small>e-KYC done</small><b>'+fmt(r.L)+' ('+r.pk+'%)</b></div><div><small>In-eligible</small><b>'+fmt(r.PT)+'</b></div><div><small>e-KYC rank</small><b>'+rk+'</b></div><div><small>Compared with division</small><b style="font-size:14px">'+avg+'</b></div></div>':'<div class="fgrid"><div><small>No data uploaded for '+esc(BI.d.date)+'</small><b>Pending</b></div></div>'):''; var x=$b('bFx'); if(x) x.addEventListener('click',function(){biToggle('pacs',f.pacs);}); } else fc.innerHTML='';
+  // KPI cards
+  var value=function(n){return A.rep?fmt(n):'&mdash;';}, ratio=function(n){return A.F?pct(n,A.F)+'% of '+fmt(A.F)+' members':'No member data';};
+  var K=[['&#128203;','PACS reported',A.rep+' <small>/ '+A.n+'</small>',(A.n-A.rep)+' pending',P[0]],['&#128101;','Total members',value(A.F),'Reported PACS only',P[1]],['&#128499;','Eligible voters',value(A.I),ratio(A.I),P[0]],
+    ['&#9989;','e-KYC done',value(A.L),ratio(A.L)+'<br>'+biDelta(A.dL,A.cmp,A.rep),P[1]],['&#9888;&#65039;','No e-KYC',value(A.F-A.L),ratio(A.F-A.L),P[3]],['&#127937;','Ready for elections',A.rep?A.ready+' <small>/ '+A.rep+'</small>':'&mdash;',A.rep?A.notready+' not ready'+(A.unknown?' | '+A.unknown+' unknown':''):'No reports',P[2]]];
+  $b('bKpi').innerHTML=K.map(function(k){return '<div class="kc" style="--c:'+k[4]+'"><div class="ic">'+k[0]+'</div><div class="t"><div class="l">'+k[1]+'</div><div class="n">'+k[2]+'</div><div class="d fl" style="font-weight:600">'+k[3]+'</div></div></div>';}).join('');
+  // trend
+  var s1=biSeries(sel,function(F,I,L,Pp,c){return c;}), s3=biSeries(sel,function(F,I){return pct(I,F);}), s4=biSeries(sel,function(F,I,L){return pct(L,F);});
+  var T=BI.ch.trend; T.data.labels=BI.d.dates||[]; T.data.datasets[0].data=s1; T.data.datasets[0].backgroundColor=P[0]+'44'; T.data.datasets[1].data=s3; T.data.datasets[1].borderColor=P[1]; T.data.datasets[1].backgroundColor=P[1];
+  T.data.datasets[2].data=s4; T.data.datasets[2].borderColor=P[0]; T.data.datasets[2].backgroundColor=P[0]+'22'; T.update();
+  // reasons donut + legend
+  var RC=[P[0],P[1],P[2],P[3]], R=BI.ch.reason; R.data.datasets[0].data=A.P.slice(); R.data.datasets[0].backgroundColor=RC.map(function(c,i){return f.reason<0||f.reason===i?c:c+'44';}); R.update();
+  $b('lgR').innerHTML=BI_REASON.map(function(n,i){return '<div data-i="'+i+'" class="'+(f.reason<0||f.reason===i?'':'off')+'"><i style="background:'+RC[i]+'"></i><span>'+n+'</span><b>'+fmt(A.P[i])+'</b><em>'+pct(A.P[i],A.PT)+'%</em></div>';}).join('');
+  Array.prototype.forEach.call($b('lgR').children,function(d){ d.addEventListener('click',function(){ biToggle('reason',+d.dataset.i); }); });
+  // status donut + legend
+  var SC=['#16a34a','#0ea5e9','#94a3b8','#f59e0b'], SV=[A.ready,A.notready,A.unknown,A.pend], SN=['Ready for elections','Reported (not ready)','Ready status unknown','Pending'], S=BI.ch.stat; S.data.datasets[0].data=SV; S.data.datasets[0].backgroundColor=SC; S.update();
+  $b('lgS').innerHTML=SN.map(function(n,i){return '<div data-i="'+i+'"><i style="background:'+SC[i]+'"></i><span>'+n+'</span><b>'+SV[i]+'</b><em>'+pct(SV[i],A.n)+'%</em></div>';}).join('');
+  Array.prototype.forEach.call($b('lgS').children,function(d){ d.addEventListener('click',function(){ biToggle('st',['ready','notready','unknown','pen'][+d.dataset.i]); }); });
+  // division bars (ignore the division filter so both stay visible)
+  var f0=f.div; BI.f.div=''; var dvr=['Nellore','Kavali'].map(function(n){return biAgg(biBase().filter(function(r){return r.div===n;}));}); BI.f.div=f0;
+  var D=BI.ch.div; D.data.datasets[0].data=dvr.map(function(a){return pct(a.I,a.F);}); D.data.datasets[1].data=dvr.map(function(a){return pct(a.L,a.F);}); D.data.datasets[2].data=dvr.map(function(a){return pct(a.PT,a.F);});
+  D.data.datasets[0].backgroundColor=P[1]; D.data.datasets[1].backgroundColor=P[0]; D.data.datasets[2].backgroundColor=P[3]; D.update();
+  // ranked bars
+  var mn=biMname(), ranked=withData.map(function(r){return {r:r,v:biMval(r)};}).sort(function(a,b){return BI.rank==='low'?a.v-b.v:b.v-a.v;}).slice(0,BI.topn);
+  $b('rkT').textContent=(BI.rank==='low'?'Lowest ':'Highest ')+(BI.topn>=999?'':ranked.length+' ')+'PACS by '+mn; $b('rkBox').style.height=Math.max(120,ranked.length*24+44)+'px';
+  BI.rk=ranked; var K2=BI.ch.rank; K2.data.labels=ranked.map(function(x){var n=biShort(x.r.name); return n.length>24?n.slice(0,23)+'…':n;}); K2.data.datasets[0].data=ranked.map(function(x){return x.v;});
+  K2.data.datasets[0].backgroundColor=ranked.map(function(x){var c=biColor(x.v,M.good); return f.pacs&&f.pacs!==x.r.name?c.replace('hsl','hsla').replace(')',',.3)'):c;}); K2.update();
+  // needs attention list
+  var low=withData.slice().sort(function(a,b){return a.pk-b.pk;}).slice(0,7); $b('naH').textContent='Lowest e-KYC among '+withData.length+' reported PACS - click a row to focus. Levels are dashboard bands, not official targets.';
+  $b('bAl').innerHTML='<tr><th>#</th><th>PACS</th><th>Division</th><th>e-KYC %</th><th>Level</th><th>Ready</th></tr>'+low.map(function(r,i){var t=biTag(r.pk); return '<tr data-n="'+esc(r.name)+'" class="'+(f.pacs===r.name?'sel':'')+'"><td>'+(i+1)+'</td><td>'+esc(biShort(r.name))+'</td><td>'+r.div+'</td><td><b>'+r.pk+'%</b></td><td><span class="tg" style="background:'+t[1]+'">'+t[0]+'</span></td><td>'+(r.ready||'-')+'</td></tr>';}).join('');
+  Array.prototype.forEach.call($b('bAl').querySelectorAll('tr[data-n]'),function(tr){ tr.addEventListener('click',function(){ biToggle('pacs',tr.dataset.n); }); });
+  // heat map
+  $b('hmT').textContent='PACS heat map - '+mn;
+  $b('bHeat').innerHTML=biHeatHtml(base.map(function(r){return {r:r,v:biMval(r)};}),M.good,f.pacs,function(r,v){return r.name+(v!==null?' - '+mn+' '+v+'% | members '+fmt(r.F):' - no data');});
+  Array.prototype.forEach.call($b('bHeat').querySelectorAll('.tile'),function(t){ t.addEventListener('click',function(){ biToggle('pacs',t.dataset.n); }); });
+  biTable(base);
+  var sn=$b('snap'); if(sn&&sn.classList.contains('on')&&BI.snapKey!==f.div) biSnap();   // snapshot follows District / Division
+}
+function biTable(base){
+  var k=BI.sortK, dir=BI.sortD, rows=base.slice().sort(function(a,b){var x=a[k],y=b[k], nx=(x===null||x===undefined), ny=(y===null||y===undefined); if(nx||ny) return nx&&ny?0:(nx?1:-1); if(typeof x==='string')return x.localeCompare(y)*dir; return (x<y?-1:x>y?1:0)*dir;});
+  var cols=[['sno','S.No'],['name','PACS'],['div','Division'],['has','Reported'],['ready','Ready'],['F','Members'],['I','Eligible'],['pe','Eligible %'],['L','e-KYC'],['pk','e-KYC %'],['PT','In-eligible'],['pi','In-elig. %']];
+  var h='<tr>'+cols.map(function(c){return '<th class="'+(c[0]==='name'?'l':'')+'" data-k="'+c[0]+'">'+c[1]+(k===c[0]?(dir>0?' &#9650;':' &#9660;'):'')+'</th>';}).join('')+'</tr>';
+  var barc=function(v,good){ return v===null?'<td>-</td>':'<td class="bar"><i style="width:'+Math.min(100,v)+'%;background:'+biColor(v,good)+'"></i><span>'+v+'%</span></td>'; };
+  rows.forEach(function(r){ h+='<tr data-n="'+esc(r.name)+'" class="'+(BI.f.pacs===r.name?'sel':'')+'"><td>'+r.sno+'</td><td class="l">'+esc(r.name)+'</td><td>'+r.div+'</td><td>'+(r.has?'<span class="chip g">Uploaded</span>':'<span class="chip r">Pending</span>')+'</td><td>'+(r.ready||'-')+'</td><td>'+(r.F===null?'-':fmt(r.F))+'</td><td>'+(r.I===null?'-':fmt(r.I))+'</td>'+barc(r.pe,1)+'<td>'+(r.L===null?'-':fmt(r.L))+'</td>'+barc(r.pk,1)+'<td>'+(r.PT===null?'-':fmt(r.PT))+'</td>'+barc(r.pi,0)+'</tr>'; });
+  $b('bTab').innerHTML=h; $b('bCnt').textContent=rows.length+' PACS - click a header to sort, a row to focus on that PACS';
+  Array.prototype.forEach.call($b('bTab').querySelectorAll('th'),function(th){ th.addEventListener('click',function(){ var c=th.dataset.k; if(BI.sortK===c)BI.sortD=-BI.sortD; else{BI.sortK=c;BI.sortD=1;} biTable(biBase()); }); });
+  Array.prototype.forEach.call($b('bTab').querySelectorAll('tr[data-n]'),function(tr){ tr.addEventListener('click',function(){ biToggle('pacs',tr.dataset.n); }); });
+}
+function biCsv(){
+  var rows=biBase(), head=['S.No','PACS','Division','Reported on '+BI.d.date,'Ready','Members','Eligible','Eligible %','e-KYC','e-KYC %','In-eligible','In-eligible %'];
+  var q=function(x){return '"'+String(x===null||x===undefined?'':x).replace(/"/g,'""')+'"';};
+  var csv=[head.map(q).join(',')].concat(rows.map(function(r){return [r.sno,r.name,r.div,r.has?'Yes':'No',r.ready,r.F,r.I,r.pe,r.L,r.pk,r.PT,r.pi].map(q).join(',');})).join('\r\n');
+  var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'})); a.download='PACS_progress_'+BI.d.date+'.csv'; document.body.appendChild(a); a.click(); a.remove();
+}
+
+/* ---------- WhatsApp snapshot: drawn on a canvas (1080 x 1500, portrait) ---------- */
+function biRR(g,x,y,w,h,r){ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); }
+function biTx(g,t,x,y,font,col,al){ g.font=font; g.fillStyle=col; g.textAlign=al||'left'; g.fillText(t,x,y); }
+function biSnapData(){
+  var all=BI.f.div?BI.rows.filter(function(r){return r.div===BI.f.div;}):BI.rows, A=biAgg(all), dv={}; ['Nellore','Kavali'].forEach(function(n){dv[n]=biAgg(BI.rows.filter(function(r){return r.div===n;}));});
+  var rep=all.filter(function(r){return r.has;}).sort(function(a,b){return a.pk-b.pk;});
+  return {A:A,dv:dv,low:rep.slice(0,5),high:rep.slice().reverse().slice(0,5),pend:all.filter(function(r){return !r.has;})};
+}
+function biSnap(){
+  BI.snapKey=BI.f.div; var cv=$b('snapCv'), g=cv.getContext('2d'), W=1080, H=1500, t=BI_TH[BI.theme], P=t.pal, D=biSnapData(), A=D.A, dark=!!t.dark;
+  var bg=t.pg, card=dark?'#111a2e':'#ffffff', ink=dark?'#e5e7eb':'#0f172a', ink2=dark?'#9fb0c8':'#475569', line=dark?'#22304a':'#e3e8ee';
+  g.clearRect(0,0,W,H); g.fillStyle=bg; g.fillRect(0,0,W,H);
+  var gr=g.createLinearGradient(0,0,W,0); gr.addColorStop(0,t.h1); gr.addColorStop(1,t.h2); g.fillStyle=gr; g.fillRect(0,0,W,230);
+  g.fillStyle='#FF9933'; g.fillRect(0,0,W/3,8); g.fillStyle='#fff'; g.fillRect(W/3,0,W/3,8); g.fillStyle='#138808'; g.fillRect(2*W/3,0,W/3,8);
+  biTx(g,'COOPERATION DEPARTMENT • SPSR NELLORE DISTRICT',48,62,'700 24px Inter,Arial','rgba(255,255,255,.85)');
+  biTx(g,'VOTER & e-KYC PROGRESS',48,128,'800 52px Inter,Arial','#ffffff');
+  biTx(g,(BI.f.div?BI.f.div.toUpperCase()+' DIVISION':'DISTRICT')+' \u2022 '+A.n+' PACS',48,172,'800 28px Inter,Arial','#fff7c2');
+  biRR(g,W-330,148,282,52,26); g.fillStyle='rgba(255,255,255,.2)'; g.fill(); biTx(g,'as on '+BI.d.date,W-189,184,'700 26px Inter,Arial','#fff','center');
+  // KPI grid
+  var K=[['📋','PACS REPORTED',A.rep+' / '+A.n,pct(A.rep,A.n)+'% reported',P[0]],['👥','TOTAL MEMBERS',fmt(A.F),A.cmp?(A.dF>=0?'▲ +':'▼ ')+fmt(A.dF)+' vs prev day':'reported PACS',P[1]],['🗳️','ELIGIBLE VOTERS',fmt(A.I),pct(A.I,A.F)+'% of members',P[0]],
+    ['✅','e-KYC DONE',fmt(A.L),pct(A.L,A.F)+'% of members',P[1]],['⚠️','IN-ELIGIBLE',fmt(A.PT),pct(A.PT,A.F)+'% of members',P[3]],['🏁','READY FOR ELECTIONS',A.ready+' / '+A.rep,pct(A.ready,A.rep)+'% of reported',P[2]]];
+  K.forEach(function(k,i){ var x=36+(i%3)*344, y=256+Math.floor(i/3)*158; biRR(g,x,y,330,144,22); g.save(); g.shadowColor='rgba(15,23,42,.14)'; g.shadowBlur=18; g.shadowOffsetY=6; g.fillStyle=card; g.fill(); g.restore();
+    g.beginPath(); g.arc(x+50,y+52,30,0,7); g.fillStyle=k[4]; g.fill(); biTx(g,k[0],x+50,y+62,'28px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",Arial','#fff','center');
+    biTx(g,k[1],x+94,y+44,'800 17px Inter,Arial',ink2); biTx(g,k[2],x+94,y+88,'800 38px Inter,Arial',ink); biTx(g,k[3],x+24,y+124,'600 19px Inter,Arial',ink2); });
+  // ring + reasons
+  var y0=588; biRR(g,36,y0,490,330,22); g.save(); g.shadowColor='rgba(15,23,42,.14)'; g.shadowBlur=18; g.shadowOffsetY=6; g.fillStyle=card; g.fill(); g.restore();
+  biTx(g,'e-KYC COMPLETION',64,y0+46,'800 20px Inter,Arial',ink2);
+  var cx=190,cy=y0+190,R=100, ek=pct(A.L,A.F); g.lineWidth=30; g.strokeStyle=dark?'#22304a':t.ths; g.beginPath(); g.arc(cx,cy,R,0,7); g.stroke();
+  g.strokeStyle=P[0]; g.lineCap='round'; g.beginPath(); g.arc(cx,cy,R,-Math.PI/2,-Math.PI/2+Math.PI*2*ek/100); g.stroke(); g.lineCap='butt';
+  biTx(g,ek+'%',cx,cy+14,'800 44px Inter,Arial',ink,'center');
+  biTx(g,fmt(A.L),340,y0+170,'800 40px Inter,Arial',P[0]); biTx(g,'of '+fmt(A.F),340,y0+206,'600 22px Inter,Arial',ink2); biTx(g,'members done',340,y0+236,'600 22px Inter,Arial',ink2);
+  biRR(g,554,y0,490,330,22); g.save(); g.shadowColor='rgba(15,23,42,.14)'; g.shadowBlur=18; g.shadowOffsetY=6; g.fillStyle=card; g.fill(); g.restore();
+  biTx(g,'IN-ELIGIBLE BY REASON',582,y0+46,'800 20px Inter,Arial',ink2);
+  var mx=Math.max.apply(null,A.P.concat([1]));
+  A.P.forEach(function(v,i){ var y=y0+86+i*58; biTx(g,BI_REASON[i].replace(' < 30 days','<30d'),582,y+18,'600 20px Inter,Arial',ink); biRR(g,770,y,190,22,11); g.fillStyle=dark?'#22304a':t.ths; g.fill(); if(v){ biRR(g,770,y,Math.max(22,190*v/mx),22,11); g.fillStyle=P[i]; g.fill(); } biTx(g,fmt(v),1020,y+19,'800 20px Inter,Arial',ink,'right'); });
+  if(BI.f.div){
+    var y1=942; biRR(g,36,y1,1008,250,22); g.save(); g.shadowColor='rgba(15,23,42,.14)'; g.shadowBlur=18; g.shadowOffsetY=6; g.fillStyle=card; g.fill(); g.restore();
+    biTx(g,'TOP 5 PACS - HIGHEST e-KYC %  ('+BI.f.div.toUpperCase()+' DIVISION)',64,y1+44,'800 20px Inter,Arial',ink2);
+    D.high.forEach(function(r,i){ var y=y1+66+i*35; biTx(g,biShort(r.name).slice(0,24),64,y+20,'600 20px Inter,Arial',ink); biRR(g,420,y+2,520,20,10); g.fillStyle=dark?'#22304a':t.ths; g.fill(); biRR(g,420,y+2,Math.max(20,520*r.pk/100),20,10); g.fillStyle=biColor(r.pk,1); g.fill(); biTx(g,r.pk+'%',1016,y+20,'800 20px Inter,Arial',ink,'right'); });
+  } else {
+  // division comparison
+  var y1=942; biRR(g,36,y1,1008,250,22); g.save(); g.shadowColor='rgba(15,23,42,.14)'; g.shadowBlur=18; g.shadowOffsetY=6; g.fillStyle=card; g.fill(); g.restore();
+  biTx(g,'DIVISION COMPARISON',64,y1+44,'800 20px Inter,Arial',ink2);
+  [['Eligible %',P[1],function(a){return pct(a.I,a.F);}],['e-KYC %',P[0],function(a){return pct(a.L,a.F);}],['In-eligible %',P[3],function(a){return pct(a.PT,a.F);}]].forEach(function(m,i){ g.fillStyle=m[1]; g.beginPath(); g.arc(640+i*130,y1+38,8,0,7); g.fill(); biTx(g,m[0],654+i*130,y1+44,'600 16px Inter,Arial',ink2); });
+  ['Nellore','Kavali'].forEach(function(n,i){ var a=D.dv[n], y=y1+84+i*78; biTx(g,n,64,y+36,'800 26px Inter,Arial',ink); biTx(g,a.rep+'/'+a.n+' reported',64,y+62,'600 17px Inter,Arial',ink2);
+    [pct(a.I,a.F),pct(a.L,a.F),pct(a.PT,a.F)].forEach(function(v,j){ var yy=y+4+j*21; biRR(g,250,yy,700,15,7); g.fillStyle=dark?'#22304a':t.ths; g.fill(); biRR(g,250,yy,Math.max(15,700*v/100),15,7); g.fillStyle=[P[1],P[0],P[3]][j]; g.fill(); biTx(g,v+'%',1016,yy+14,'800 16px Inter,Arial',ink,'right'); }); });
+  }
+  // lowest PACS
+  var y2=1216; biRR(g,36,y2,1008,214,22); g.save(); g.shadowColor='rgba(15,23,42,.14)'; g.shadowBlur=18; g.shadowOffsetY=6; g.fillStyle=card; g.fill(); g.restore();
+  biTx(g,'NEEDS ATTENTION - LOWEST e-KYC %',64,y2+42,'800 20px Inter,Arial',ink2);
+  D.low.forEach(function(r,i){ var y=y2+62+i*29; biTx(g,biShort(r.name).slice(0,26),64,y+17,'600 18px Inter,Arial',ink); biRR(g,380,y+2,560,17,8); g.fillStyle=dark?'#22304a':t.ths; g.fill(); biRR(g,380,y+2,Math.max(17,560*r.pk/100),17,8); g.fillStyle=biColor(r.pk,1); g.fill(); biTx(g,r.pk+'%',1016,y+17,'800 18px Inter,Arial',ink,'right'); });
+  // pending + footer
+  var pn=D.pend.map(function(r){return biShort(r.name);}); var line1=A.pend?'Pending today ('+A.pend+'): '+pn.slice(0,5).join(', ')+(pn.length>5?' +'+(pn.length-5)+' more':''):'All PACS have reported today';
+  biTx(g,line1.slice(0,110),36,1458,'600 19px Inter,Arial',ink2);
+  biTx(g,'Website: https://sites.google.com/view/spsrnellore-dailyprogress/home',36,1486,'600 17px Inter,Arial',ink2);
+  $b('snapMsg').textContent=''; $b('snapNote').textContent=(BI.f.div?BI.f.div+' division':'District-wide')+' summary as on '+BI.d.date+'. Choose District / Division in the View buttons to change it.';
+}
+function biText(){ var A=biAgg(BI.f.div?BI.rows.filter(function(r){return r.div===BI.f.div;}):BI.rows); return 'PACS Voter & e-KYC progress, SPSR Nellore '+(BI.f.div?BI.f.div+' division':'district')+', as on '+BI.d.date+': reported '+A.rep+'/'+A.n+', eligible '+pct(A.I,A.F)+'%, e-KYC '+pct(A.L,A.F)+'%, ready for elections '+A.ready+'.'; }
+function biBlob(cb){ biSnap(); $b('snapCv').toBlob(function(b){cb(b);},'image/png'); }
+function biSave(){ biBlob(function(b){ var a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='PACS_snapshot_'+BI.d.date+'.png'; document.body.appendChild(a); a.click(); a.remove(); $b('snapMsg').textContent='Image downloaded - attach it in WhatsApp.'; }); }
+function biShare(){
+  biBlob(function(b){ var file=new File([b],'PACS_snapshot_'+BI.d.date+'.png',{type:'image/png'}), msg=$b('snapMsg');
+    try{ if(navigator.canShare&&navigator.canShare({files:[file]})){ navigator.share({files:[file],text:biText()}).catch(function(){}); return; } }catch(e){}
+    biSave(); window.open('https://wa.me/?text='+encodeURIComponent(biText()),'_blank'); msg.textContent='Image downloaded and WhatsApp opened - attach the image there.';
+  });
+}
+function biCopy(){ biBlob(function(b){ try{ navigator.clipboard.write([new ClipboardItem({'image/png':b})]).then(function(){$b('snapMsg').textContent='Image copied - paste it in WhatsApp (Ctrl+V).';},function(){$b('snapMsg').textContent='Copy not allowed here - use Download image.';}); }catch(e){ $b('snapMsg').textContent='Copy not supported - use Download image.'; } }); }
+</script>

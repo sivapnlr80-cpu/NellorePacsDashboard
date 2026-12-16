@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generate eKYC Daily Progress Report</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<style>
+  :root{--bg:#f4f2fb;--card:#fff;--ink:#1e293b;--ink2:#475569;--line:#e2e0ed;--violet:#6d28d9;--navy:#16397a;--red:#e11d2e}
+  @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#14122a;--card:#1d1b3a;--ink:#eef0ff;--ink2:#b9bfdc;--line:#3a3866}}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+  .wrap{max-width:1250px;margin:0 auto;padding:14px 16px 40px}
+  .hero{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 20px;margin-bottom:14px;border-top:5px solid;border-image:linear-gradient(90deg,#ff9933 33%,#fff 33% 66%,#138808 66%) 1}
+  .hero h1{margin:0;font-size:22px;color:var(--navy)} .hero p{margin:3px 0 0;font-size:13px;color:var(--ink2)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:14px}
+  .card h2{margin:0 0 10px;font-size:17px;color:var(--navy)} .step{display:inline-block;background:var(--violet);color:#fff;border-radius:50%;width:26px;height:26px;text-align:center;line-height:26px;font-size:14px;margin-right:8px}
+  .fx-prog{position:relative;overflow:hidden}.fx-prog::before{content:'';position:absolute;left:0;top:0;bottom:0;width:var(--p,0%);background:rgba(255,255,255,.3);transition:width .25s;pointer-events:none}
+  .fx-spin::after{content:'';display:inline-block;width:11px;height:11px;margin-left:8px;border:2px solid rgba(255,255,255,.55);border-top-color:#fff;border-radius:50%;animation:fxs .7s linear infinite;vertical-align:-2px}@keyframes fxs{to{transform:rotate(360deg)}}
+  .fx-done{background:linear-gradient(135deg,#16a34a,#0a7d36)!important;color:#fff!important}
+  button{transition:transform .1s,box-shadow .1s}button:active:not(:disabled){transform:translateY(2px)}
+  button{background:linear-gradient(135deg,#7c3aed,#2563eb);color:#fff;border:0;border-radius:10px;padding:10px 18px;font-size:14px;font-weight:600;cursor:pointer} button:disabled{opacity:.45;cursor:not-allowed}
+  select,input[type=file]{padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);max-width:100%}
+  .box{padding:10px 14px;border-radius:12px;margin:10px 0;font-size:14px} .ok{background:#dcfce7;color:#166534} .warn{background:#fef3c7;color:#92400e} .err{background:#ffe4e6;color:#9f1239} .info{background:#e0e7ff;color:#3730a3}
+  .emb .hero{display:none} .emb .wrap{padding:0 0 20px;max-width:none}
+  .sub{font-size:13px;color:var(--ink2)} [hidden]{display:none!important}
+  /* how-to picture: Membership > Reports */
+  .shot{border:1px solid #cfd4dc;border-radius:8px;background:#fff;color:#333;padding:10px 12px;overflow-x:auto}
+  .crumb{display:flex;gap:4px;margin-bottom:10px;font-size:12px}
+  .crumb span{background:#ececec;padding:5px 14px;clip-path:polygon(0 0,calc(100% - 9px) 0,100% 50%,calc(100% - 9px) 100%,0 100%,9px 50%)} .crumb span.on{background:#e48a3a;color:#fff;font-weight:700}
+  .oth{border:1px solid #d6d9de;border-radius:6px;padding:8px;background:#fafafa}
+  .oth h4{margin:0 0 8px;font-size:11px;letter-spacing:.04em;color:#444}
+  .grid{display:grid;grid-template-columns:repeat(6,minmax(120px,1fr));gap:8px}
+  .rp{border:1px solid #c9ced6;background:#fff;border-radius:3px;padding:6px 8px;font-size:12px;position:relative;color:#333}
+  .rp.pick{border:3px solid var(--red);font-weight:700;background:#fff5f5}
+  .rp b.n{position:absolute;top:-17px;left:-4px;font-size:22px;color:var(--red);font-weight:900}
+  .need{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-top:12px}
+  .need div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px} .need b.n{display:inline-block;background:var(--red);color:#fff;border-radius:50%;width:22px;height:22px;text-align:center;line-height:22px;margin-right:6px}
+  .slot{border:1px dashed var(--violet);border-radius:12px;padding:10px 12px;margin:8px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .slot .t{min-width:260px;font-weight:600} .slot .ok2{color:#059669;font-weight:700}
+  .tw{overflow:hidden;border:1px solid var(--line);border-radius:12px}
+  #warn{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+  #warn .m{background:var(--card);border:3px solid #e11d2e;border-radius:16px;max-width:460px;padding:22px 24px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+  #warn h3{margin:0 0 8px;color:#e11d2e;font-size:20px} #warn p{margin:0 0 16px;font-size:15px}
+  #warn button.sec{background:var(--card);color:var(--violet);border:1px solid var(--line);margin-right:8px}
+  table.pf{border-collapse:collapse;width:100%;table-layout:auto;font-size:12px;background:#fff;color:#000} table.pf th,table.pf td{border:1px solid #444;padding:3px 4px;text-align:center;line-height:1.25} table.pf th{background:#eef1fb;font-weight:700}
+  table.pf td.l{text-align:left}
+</style>
+</head>
+<body class="<?= embed ? 'emb' : '' ?>">
+<div class="wrap">
+  <div class="hero"><h1>Generate eKYC Daily Progress Report</h1><p>Upload 3 PDF reports &rarr; get the daily report. Files are temporary - nothing is stored.</p></div>
+
+  <div class="card">
+    <h2><span class="step">1</span>Download these 3 reports from the ERP Software</h2>
+    <div class="shot">
+      <div class="crumb"><span>Home</span><span>Membership</span><span class="on">Reports</span></div>
+      <div class="oth"><h4>OTHER REPORTS</h4>
+        <div class="grid">
+          <div class="rp pick">Member KYC Details</div><div class="rp">Statement of Account</div><div class="rp pick">Outstanding - Share capital</div>
+          <div class="rp">Land Details</div><div class="rp">Voter List Report</div><div class="rp pick">Voter Card List</div>
+        </div></div>
+    </div>
+    <div class="need">
+      <div><b class="n">1</b><b>Member KYC Details</b><br>Membership &rarr; Reports &rarr; Member KYC Details. Download as PDF.</div>
+      <div><b class="n">2</b><b>Outstanding - Share capital</b><br>Membership &rarr; Reports &rarr; Outstanding - Share capital. Download as PDF.</div>
+      <div><b class="n">3</b><b>Voter Card List - Ineligible list</b><br>Membership &rarr; Reports &rarr; Voter Card List. Select the <b>Non Eligible (ineligible) voters</b> list and download as PDF.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="step">2</span>Select the PACS and upload the 3 PDF files</h2>
+    <div style="margin-bottom:8px"><label><b>PACS: </b></label> <select id="pacs"></select></div>
+    <div class="slot"><span class="t"><b style="color:var(--red)">1</b> Member KYC Details (PDF)</span><input type="file" id="f1" accept=".pdf"><span class="ok2" id="o1"></span></div>
+    <div class="slot"><span class="t"><b style="color:var(--red)">2</b> Outstanding - Share capital (PDF)</span><input type="file" id="f2" accept=".pdf"><span class="ok2" id="o2"></span></div>
+    <div class="slot"><span class="t"><b style="color:var(--red)">3</b> Voter Card List - ineligible (PDF)</span><input type="file" id="f3" accept=".pdf"><span class="ok2" id="o3"></span></div>
+    <div style="margin-top:10px"><button id="bGen" disabled>Generate report</button></div>
+    <div id="msg"></div>
+  </div>
+
+  <div class="card" id="res" hidden>
+    <h2><span class="step">3</span>Voters &amp; eKYC Daily Progress Report</h2>
+    <div class="tw" id="pfw"><table class="pf" id="pf"></table></div>
+    <div style="margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label class="sub" style="display:inline-flex;align-items:center;gap:6px">Eligible / Ineligible voters lists in <select id="vlang" style="padding:6px 8px;border-radius:8px;border:1px solid #cbd5e1;font:600 13px inherit"><option value="en">English</option><option value="te">Telugu (తెలుగు)</option></select></label><button id="bXls">&#11015; Download Excel (all sheets)</button><span class="sub" id="xmsg"></span></div>
+    <div class="sub" style="margin-top:6px">Excel has 6 sheets: Progress, Member Eligibility, Voters (Eligible / In Eligible), No eKYC, Share 0.00.</div>
+  </div>
+</div>
+<div id="warn"><div class="m"><h3>&#9888; Check the data</h3><p><b>This is not authenticate data.</b><br>Please verify the numbers before using or sharing this report.</p><button class="sec" id="wNo">Cancel</button><button id="wYes">I understand - Download</button></div></div>
+<script>
+try{ pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; }catch(e){}
+var PACS=<?!= pacsJson ?>;
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+
+/* button micro-interactions: progress fill + spinner while working, green tick when done */
+function fxBusy(b,pct,txt){ if(!b) return; if(b._fx==null){ b._fx=b.innerHTML; } b.classList.add('fx-prog','fx-spin'); b.style.setProperty('--p',Math.max(4,Math.min(100,pct))+'%'); b.disabled=true; b.textContent=txt; }
+function fxDone(b,txt){ if(!b) return; b.classList.remove('fx-prog','fx-spin'); b.style.removeProperty('--p'); b.classList.add('fx-done'); b.disabled=false; b.textContent='✔ '+txt; clearTimeout(b._ft); b._ft=setTimeout(function(){ b.classList.remove('fx-done'); if(b._fx!=null){ b.innerHTML=b._fx; b._fx=null; } },2400); }
+function fxReset(b){ if(!b) return; b.classList.remove('fx-prog','fx-spin','fx-done'); b.style.removeProperty('--p'); b.disabled=false; if(b._fx!=null){ b.innerHTML=b._fx; b._fx=null; } }
+function box(t,c){$('msg').innerHTML=t?'<div class="box '+c+'">'+t+'</div>':'';}
+
+// ---------------- PDF -> words (upright page coordinates, like pdfplumber) ----------------
+var JOINTOL=0;   // tolerance (pt) for the 'line was cut mid-word' test
+var ADM_RE=/^\d{15}$/;
+var VILLAGES=['Pynampuram','Epuru Bit-I-A','Brahmadevam','Epuru Bit - I - B','Krishnapatnam','Narikellapalle','Valluru','Mollur','Muthukur','DuvvuruvariPalem','Survepalle Bit - V','Dammaypalem','Nelaturu','Tallapudi','Amudalapadu','ValluruvariKhandrika','NELLORE 2 (U)','Pidatapolur','Mamidipudi','Kakupalle -II (Madaraja Gudur)'];   // known spellings; others are learnt from the uploaded files (spacing of wrapped village names)
+var SHARE_COLS=[['sl',0,200],['adm',200,330],['soc',330,400],['name',400,490],['father',490,610],['caste',610,680],['bal',680,2000]];
+var KYC_COLS=[['sl',0,45],['adm',45,105],['soc',105,142],['name',142,196],['gender',196,236],['father',236,292],['address',292,346],['village',346,388],['mtype',740,785],['online',940,2000]];
+var VC_COLS=[['sl',0,65],['adm',65,157],['cat',157,255],['name',255,372],['father',372,470],['village',470,572],['ekyc',572,655],['share',655,740],['remarks',740,2000]];
+var ZERO_AS_SHORT=/krishnapatnam|madaraj/i;   // PACS where members with share 0 are counted under "Short SC" (instead of being left out)
+
+function itemsToWords(items,vp){
+  /* pdf.js sometimes merges the text of two neighbouring cells into one item ("Ramanaiah Pantapalem"): the words are split
+     by their estimated x and then snapped to the column start positions that are seen on the page (cell text starts there) */
+  var its=[], hist={};
+  items.forEach(function(t){
+    var s=t.str; if(!s||!s.trim()) return;
+    var p=vp.convertToViewportPoint(t.transform[4],t.transform[5]); its.push({s:s,x:p[0],top:p[1]-8,w:t.width});
+    if(!/\s/.test(s.trim())){var k=Math.round(p[0]*2)/2; hist[k]=(hist[k]||0)+1;}
+  });
+  var starts=Object.keys(hist).filter(function(k){return hist[k]>=3;}).map(Number), out=[];
+  its.forEach(function(t){
+    var s=t.s, re=/\S+/g, m, ws=[];
+    while((m=re.exec(s))) ws.push({text:m[0],a:m.index/s.length,b:(m.index+m[0].length)/s.length});
+    var x1=t.x+t.w, shift=0, snapped=[];
+    if(ws.length>1) starts.forEach(function(cs){
+      if(cs<=t.x+4||cs>=x1-2) return;
+      var best=-1,bd=1e9; for(var i=1;i<ws.length;i++){var d=Math.abs(t.x+t.w*ws[i].a-cs); if(d<bd){bd=d;best=i;}}
+      if(best>0&&bd<9) snapped.push({i:best,cs:cs});
+    });
+    ws.forEach(function(w,i){
+      var x0=t.x+t.w*w.a, wl=w.b-w.a;
+      snapped.forEach(function(sn){ if(i>=sn.i) x0=Math.max(x0,sn.cs+(t.w*(w.a-ws[sn.i].a))); });
+      out.push({text:w.text,x0:x0,x1:x0+t.w*wl,top:t.top});
+    });
+  });
+  return out;
+}
+/* reads a whole PDF page by page; keeps only the words (small) and the text lines of the first page */
+async function readPdf(file,label){
+  var buf=await file.arrayBuffer(), doc=await pdfjsLib.getDocument({data:new Uint8Array(buf)}).promise, pages=[], first=null;
+  for(var i=1;i<=doc.numPages;i++){
+    var pg=await doc.getPage(i), vp=pg.getViewport({scale:1}), tc=await pg.getTextContent(), ws=itemsToWords(tc.items,vp);
+    if(i===1) first=ws; pages.push(ws); pg.cleanup();
+    if(i%5===0||i===doc.numPages) box(label+': page '+i+' of '+doc.numPages+' ...','info');
+  }
+  doc.destroy(); return {pages:pages,first:first};
+}
+function headerInfo(words){
+  var lines={}; words.forEach(function(w){var k=Math.round(w.top); (lines[k]=lines[k]||[]).push(w);});
+  var txt=Object.keys(lines).map(Number).sort(function(a,b){return a-b;}).map(function(k){return lines[k].sort(function(a,b){return a.x0-b.x0;}).map(function(w){return w.text;}).join(' ');});
+  var all=txt.join('\n'), m, meta={society:(txt[0]||'').trim()};
+  m=/Block\s*\/\s*Mandal\s*:\s*(.+)/.exec(all); meta.mandal=m?m[1].trim():'';
+  m=/District\s*:\s*(.+?)\s+Block/.exec(all); meta.district=m?m[1].trim():'';
+  m=/As\s*On\s*Date\s*:\s*(\d{2})[-\/](\d{2})[-\/](\d{4})/i.exec(all); meta.asof=m?{d:+m[1],m:+m[2],y:+m[3]}:null;
+  return meta;
+}
+function readRows(pages,cols,joinGap,stop,minStopTop,smart,vocab){
+  smart=smart||{}; vocab=vocab||{}; var rows=[];
+  pages.forEach(function(words){
+    var bodyEnd=1e6; words.forEach(function(w){ if(stop.indexOf(w.text)>=0&&w.top>minStopTop&&w.top<bodyEnd) bodyEnd=w.top; });
+    words=words.filter(function(w){return w.top<bodyEnd-1;});
+    var slc=cols[0], seen={}, anchors=[];
+    words.forEach(function(w){ if(w.x0>=slc[1]&&w.x0<slc[2]&&/^\d+$/.test(w.text)&&w.top>150){ var k=Math.round(w.top*10)/10; if(!seen[k]){seen[k]=1;anchors.push(k);} } });
+    anchors.sort(function(a,b){return a-b;});
+    anchors.forEach(function(top,i){
+      var bottom=i+1<anchors.length?anchors[i+1]:1e6, row={}, inRow=words.filter(function(w){return w.top>=top-3&&w.top<bottom-3;});
+      cols.forEach(function(c){
+        var ws=inRow.filter(function(w){return w.x0>=c[1]&&w.x0<c[2];}).sort(function(a,b){return Math.round(a.top)-Math.round(b.top)||a.x0-b.x0;}), L={}, ls=[];
+        ws.forEach(function(w){var k=Math.round(w.top); (L[k]=L[k]||[]).push(w);});
+        Object.keys(L).map(Number).sort(function(a,b){return a-b;}).forEach(function(k){ls.push(L[k]);});
+        var name=c[0], jt=function(a){return a.map(function(w){return w.text;}).join(' ');};
+        if(smart[name]!==undefined&&ls.length>1){
+          var text=jt(ls[0]);
+          for(var j=1;j<ls.length;j++){
+            var prev=ls[j-1], nxt=ls[j], a=prev[prev.length-1].text, b=nxt[0].text, join=Math.max.apply(null,prev.map(function(w){return w.x1;}))+JOINTOL>=smart[name];
+            var ka=a.toLowerCase(), kb=b.toLowerCase(), kj=(a+b).toLowerCase();
+            if(vocab[kj]) join=true; else if(vocab[ka]&&vocab[kb]) join=false;   /* the joined word is known -> it was cut mid-word; both parts known -> a real space */
+            text+=(join?'':' ')+jt(nxt);
+          }
+          row[name]=text;
+        } else { row[name]=ls.map(jt).join(joinGap); if(smart[name]!==undefined&&ls.length===1) ls[0].forEach(function(w){vocab[w.text.toLowerCase()]=1;}); }   // single-line cells = whole words (vocabulary for the wrapped ones)
+      });
+      rows.push(row);
+    });
+  });
+  return rows;
+}
+function parseShare(pg){
+  var out={};
+  readRows(pg.pages,SHARE_COLS,' ',['Total','Page','**END'],0).forEach(function(r){ if(ADM_RE.test(r.adm)) out[r.adm]=r; });
+  return out;
+}
+function parseKyc(pg,vocab,vcVillages){
+  readRows(pg.pages,KYC_COLS,'',['Initiative'],0,{name:189,father:282},vocab);   /* pass 1: collects whole words */
+  var out={}; readRows(pg.pages,KYC_COLS,'',['Initiative'],0,{name:189,father:282},vocab).forEach(function(r){ if(ADM_RE.test(r.adm)) out[r.adm]=r; });
+  var keys={}; vcVillages.concat(VILLAGES).forEach(function(v){ if(v) keys[v.replace(/\s+/g,'').toLowerCase()]=v; });
+  var cnt={}; Object.keys(out).forEach(function(a){var v=out[a].village; cnt[v]=1;});
+  Object.keys(cnt).forEach(function(v){ var k=v.replace(/\s+/g,'').toLowerCase(); if(/\s/.test(v)&&!keys[k]) keys[k]=v; });
+  Object.keys(out).forEach(function(a){ var r=out[a], k=r.village.replace(/\s+/g,'').toLowerCase(); r.village=keys[k]||r.village; });
+  return out;
+}
+var ITEM_RE=/\d{1,2}\.\s+.*?(?=\s+\d{1,2}\.\s+[A-Z]|$)/g;
+function parseVc(pg){
+  var out={};
+  readRows(pg.pages,VC_COLS,' ',['Page'],400).forEach(function(r){
+    if(!/^\d+$/.test(r.adm)) return;
+    var text=r.remarks.replace(/^Non\s*-\s*Eligible for Voting\s*/,'').trim(), items=text.match(ITEM_RE)||(text?[text]:[]), low=items.join(' ').toLowerCase();
+    var sh=parseFloat(String(r.share).replace(/,/g,''));
+    out[r.adm]={items:items,flags:{noekyc:low.indexOf('ekyc')>=0,short:low.indexOf('share amount')>=0,m30:low.indexOf('30 days')>=0||low.indexOf('membership')>=0,'default':low.indexOf('defaulter')>=0},cat:r.cat,village:r.village,name:r.name,father:r.father,share:isNaN(sh)?null:sh};
+  });
+  return out;
+}
+function community(c){ c=String(c||'').toUpperCase(); if(/^BC/.test(c)) return 'BC'; return {GEN:'OC',OC:'OC',MN:'OC',OBC:'BC',SC:'SC',ST:'ST'}[c]||c; }
+
+// ---------------- build the report data ----------------
+function build(pacsName,kyc,vc,castes,meta){
+  /* Members = everybody in the "Outstanding - Share capital" list (when it could be read), whatever their share balance - members with share 0.00 are counted too.
+     A member whose balance is 0 is put under the criteria given in the Non-Eligible (voter card) list: No eKYC / Short SC / membership < 30 days / Others.
+     If that list gives no reason for him, the zero share itself is the reason (Short SC). */
+  var recs=[], vot=[], pc={}, st={zero:0,missing:0,notInShare:0,zeroBy:{noekyc:0,short:0,m30:0,others:0}};
+  var inc=function(k,n){pc[k]=(pc[k]||0)+n;}, g=function(k){return pc[k]||0;};
+  var haveShare=Object.keys(castes).length>0;
+  var adms=(haveShare?Object.keys(castes):Object.keys(kyc).concat(Object.keys(vc).filter(function(a){return !kyc[a];}))).sort();
+  if(haveShare){ var seen={}; adms.forEach(function(a){seen[a]=1;}); Object.keys(kyc).concat(Object.keys(vc)).forEach(function(a){ if(!seen[a]){ seen[a]=1; st.notInShare++; } }); }
+  adms.forEach(function(adm){
+    var k=kyc[adm], v=vc[adm], c=castes[adm], sb=c?parseFloat(String(c.bal).replace(/,/g,'')):NaN;
+    var bal=v&&v.share!==null?v.share:(isNaN(sb)?null:sb);
+    var zero=(v&&v.share===0)||(!isNaN(sb)&&sb===0);
+    var elig=!v, f=v?Object.assign({},v.flags):{}, items=v?v.items.slice():[];
+    if(zero){
+      st.zero++;
+      if(!(f.noekyc||f.short||f.m30||f['default'])){ f.short=true; if(!items.some(function(i){return /share amount/i.test(i);})) items.push('Share amount is 0 (Short SC)'); }
+      elig=false;
+    }
+    var others=!elig&&!(f.noekyc||f.short||f.m30);
+    if(zero){ if(f.noekyc) st.zeroBy.noekyc++; if(f.short) st.zeroBy.short++; if(f.m30) st.zeroBy.m30++; if(others) st.zeroBy.others++; }
+    var name=v&&v.name?v.name:(k&&k.name?k.name:(c?c.name:'')), father=v&&v.father?v.father:(k&&k.father?k.father:(c?c.father:'')), village=(k&&k.village)||(v?v.village:'');
+    var caste=c?c.caste:'', remarks=items.join('\n');
+    recs.push({adm:adm,soc:k?k.soc:(c?c.soc:''),name:name,father:father,caste:caste,address:k?k.address:'',village:village,bal:bal,z:zero,elig:elig,short:!!f.short,noekyc:!!f.noekyc,def:v&&f['default']?'Default as on '+meta.asofS:'',others:others,remarks:remarks});
+    vot.push({soc:k?k.soc:(c?c.soc:''),name:name,father:father,village:village,caste:caste,sex:k?k.gender:'',elig:elig,remarks:remarks});
+    var cls=(/assoc/i.test(k?k.mtype||'':'')||/assoc/i.test(v?v.cat||'':''))?'assoc':'a';
+    inc(cls+'members',1); inc(cls+'elig',elig?1:0); inc(cls+'ekyc',f.noekyc?0:1);
+    inc(cls+'noekyc',f.noekyc?1:0); inc(cls+'short',f.short?1:0); inc(cls+'m30',f.m30?1:0); inc(cls+'inelig',elig?0:1);
+    if(!elig&&!(f.noekyc||f.short||f.m30)) inc(cls+'others',1);
+    if(!k) st.missing++;
+  });
+  return {recs:recs,vot:vot,pc:pc,g:g,stats:st};
+}
+
+// ---------------- screen: the Progress format ----------------
+var R=null, TEL_PREFETCH={promise:null,map:{}};
+function collectTeluguWords(){
+  if(!R||!R.vot) return [];
+  var toks={}, out=[];
+  R.vot.forEach(function(v){ [v.name,v.father,v.village].forEach(function(t){ String(t||'').split(/\s+/).forEach(function(w){ w=String(w||'').trim(); if(w&&/[A-Za-z]/.test(w)&&!toks[w]){ toks[w]=1; out.push(w); } }); }); });
+  return out;
+}
+function fetchTeluguWords(words){
+  var missed=[], local={};
+  (words||[]).forEach(function(w){
+    var key='telugu-name:'+w;
+    try{ var c=localStorage.getItem(key); if(c){local[w]=c; return;} }catch(e){}
+    missed.push(w);
+  });
+  if(!missed.length) return Promise.resolve(local);
+  var chunks=[], ci=0;
+  for(var i=0;i<missed.length;i+=500) chunks.push(missed.slice(i,i+500));
+  return new Promise(function(resolve,reject){
+    var ci=0, out=Object.assign({},local), complete=function(){ resolve(out); };
+    var run=function(){
+      if(ci>=chunks.length){complete();return;}
+      var chunk=chunks[ci++];
+      google.script.run.withSuccessHandler(function(m){
+        Object.keys(m||{}).forEach(function(w){
+          out[w]=m[w];
+          try{localStorage.setItem('telugu-name:'+w,m[w]);}catch(e){}
+        });
+        run();
+      }).withFailureHandler(function(e){ reject(e); }).teluguNames(chunk);
+    };
+    run();
+  });
+}
+function prewarmTelugu(){
+  if(!R||($('vlang')&&$('vlang').value!=='te')||TEL_PREFETCH.promise) return TEL_PREFETCH.promise;
+  TEL_PREFETCH.promise=fetchTeluguWords(collectTeluguWords()).then(function(m){TEL_PREFETCH.map=m;return m;});
+  return TEL_PREFETCH.promise;
+}
+function prevText(){ return R.prev?R.prev:null; }
+function showFormat(){
+  var d=R, g=d.g, dots=d.meta.asofS.replace(/-/g,'.'), P=d.prev, dA=P?g('aelig')-P.G:null, dB=P?g('assocelig')-P.H:null;
+  var cell=function(v){return '<td>'+v+'</td>';}, sum=function(a,b){return a+b;};
+  var crit=[['No ekyc','noekyc'],['Short SC','short'],['membership&lt; 30 days','m30'],['Others','others']];
+  var h='<tr><th colspan="19" style="font-size:14px">PROGRESS REPORT ON VOTERS &amp; e-KYC OF MEMBERS OF PACS AS ON '+dots+'</th></tr><tr><th colspan="19" style="text-align:left">Name of the District : '+esc(d.meta.district)+'</th></tr>'+
+   '<tr><th rowspan="2">Sl. No.</th><th rowspan="2">Total No. of PACS in the district</th><th rowspan="2">Total No. of PACS ready for elections</th><th colspan="3">Out of Col. 3, Membership in ERP (4)</th><th colspan="3">No. of members in evoter list eligible to Vote as on date (5)</th><th colspan="4">No. of In-eligible member as on date (6)</th><th colspan="3">Out of col. No. 4, No. of members e-KYC done as '+dots+' (7)</th><th colspan="3">Difference in members eligible for voting in comparison to previous day report (8)</th></tr>'+
+   '<tr>'+['General (A) Members','Associate Members','Total','A Class Members','Associate Members','Total','','A Class Members','Associate Members','Total','A Class Members','Associate Members','Total','A Class Members','Associate Members','Total'].map(function(x){return '<th>'+x+'</th>';}).join('')+'</tr>'+
+   '<tr>'+[1,2,3,'4(a)','4(b)','4(c)','5(a)','5(b)','5(c)','Criteria','6(a)','6(b)','6(c)','7(a)','7(b)','7(c)','8(a)','8(b)','8(c)'].map(function(x){return '<th>'+x+'</th>';}).join('')+'</tr>';
+  crit.concat([['Total','inelig']]).forEach(function(c,i){
+    var a=g('a'+c[1]), b=g('assoc'+c[1]);
+    h+='<tr>'+(i===0?'<td rowspan="5">1</td><td rowspan="5" class="l">'+esc(d.pacs)+'</td><td rowspan="5">1</td><td rowspan="5">'+g('amembers')+'</td><td rowspan="5">'+g('assocmembers')+'</td><td rowspan="5">'+(g('amembers')+g('assocmembers'))+'</td><td rowspan="5">'+g('aelig')+'</td><td rowspan="5">'+g('assocelig')+'</td><td rowspan="5">'+(g('aelig')+g('assocelig'))+'</td>':'')+
+      '<td'+(c[0]==='Total'?' style="font-weight:700"':'')+'>'+c[0]+'</td>'+cell(a)+cell(b)+cell(a+b)+
+      (i===0?'<td rowspan="5">'+g('aekyc')+'</td><td rowspan="5">'+g('assocekyc')+'</td><td rowspan="5">'+(g('aekyc')+g('assocekyc'))+'</td><td rowspan="5">'+(P?dA:'-')+'</td><td rowspan="5">'+(P?dB:'-')+'</td><td rowspan="5">'+(P?dA+dB:'-')+'</td>':'')+'</tr>';
+  });
+  $('pf').innerHTML=h; $('res').hidden=false; fitPf();
+  var zb=d.stats.zeroBy, zi=$('zinfo'); if(!zi){ zi=document.createElement('div'); zi.id='zinfo'; zi.style.cssText='margin:10px 0;padding:10px 14px;border-radius:10px;background:#f1f5f9;font-size:13.5px;line-height:1.6'; var pw=$('pfw'); pw.parentNode.insertBefore(zi,pw.nextSibling); }
+  zi.innerHTML='<b>Members with Share Capital = 0: '+d.stats.zero+'</b> (all counted in the members total above)'+(d.stats.zero?'<br>Shown under the criteria in the Non-Eligible list &rarr; No eKYC: '+zb.noekyc+', Short SC: '+zb.short+', membership &lt; 30 days: '+zb.m30+', Others: '+zb.others+' <span style="color:#64748b">(a member can be in more than one)</span>':'')+'<br><b>Members in the Outstanding - Share capital list: '+(g('amembers')+g('assocmembers'))+'</b>'+(d.stats.notInShare?'<br><span style="color:#b45309">'+d.stats.notInShare+' member(s) of the other two files are not in the Outstanding - Share capital list and are not counted.</span>':'');
+  addEkycValidationCard(d);
+  prewarmTelugu();
+}
+
+/* the table always fits the page width (no side scroll): CSS zoom when it is wider than its box */
+function validateEkycLocal(d){
+  var g=d.g, issues=[], warnings=[], seen={}, duplicates=[];
+  d.recs.forEach(function(r){ if(r.adm&&seen[r.adm]&&!duplicates.includes(r.adm)) duplicates.push(r.adm); if(r.adm) seen[r.adm]=1; });
+  if(duplicates.length) issues.push('Duplicate admission number(s): '+duplicates.slice(0,8).join(', '));
+  var am=g('amembers'), bm=g('assocmembers'), ae=g('aelig'), be=g('assocelig'), ai=g('ainelig'), bi=g('associnelig');
+  if(ae+ai>am) issues.push('A-Class eligible + ineligible exceeds ERP A-Class members.');
+  if(be+bi>bm) issues.push('Associate eligible + ineligible exceeds ERP Associate members.');
+  if(!d.vot.length) issues.push('No eligible/ineligible voter rows found.');
+  if(d.stats.notInShare) warnings.push(d.stats.notInShare+' member(s) not found in the share-capital file.');
+  if(d.stats.missing) warnings.push(d.stats.missing+' member(s) missing KYC detail rows.');
+  var val={ok:!issues.length,issues:issues,warnings:warnings,counts:{members:am+bm,eligible:ae+be,ineligible:ai+bi,voterRows:d.vot.length}};
+  try{ google.script.run.withSuccessHandler(function(){ }).validateEkycReport(d); }catch(e){}
+  return val;
+}
+function addEkycValidationCard(d){
+  var old=$('ekycValidation'); if(old) old.remove();
+  var v=validateEkycLocal(d), box=document.createElement('div');
+  box.id='ekycValidation'; box.style.cssText='margin:10px 0;padding:10px 14px;border-radius:10px;border:1px solid '+(v.ok?'#86efac':'#fecaca')+';background:'+(v.ok?'#f0fdf4':'#fff1f2')+';font-size:13.5px';
+  box.innerHTML='<b>'+ (v.ok?'Report validation passed':'Report validation found issues')+'</b>'+
+    '<div style="margin-top:4px">Members '+v.counts.members+', Eligible '+v.counts.eligible+', Ineligible '+v.counts.ineligible+', Voter rows '+v.counts.voterRows+'</div>'+
+    (v.issues.length?'<div style="color:#9f1239;margin-top:5px">'+v.issues.map(function(x){return '&#10006; '+esc(x);}).join('<br>')+'</div>':'')+
+    (v.warnings.length?'<div style="color:#92400e;margin-top:5px">'+v.warnings.map(function(x){return '&#9888; '+esc(x);}).join('<br>')+'</div>':'');
+  $('pfw').parentNode.insertBefore(box,$('pfw').nextSibling);
+}
+function fitPf(){ var t=$('pf'), w=$('pfw'); if(!t||!w||w.offsetParent===null) return; t.style.zoom=1; var need=t.scrollWidth, have=w.clientWidth; if(need>have+1) t.style.zoom=Math.max(0.3,have/need); }
+window.addEventListener('resize',fitPf);
+// ---------------- Excel (template with the exact formats + the other sheets) ----------------
+var TPL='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';
+function b64buf(s){var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer;}
+async function downloadExcel(){
+  $('xmsg').textContent='Preparing the Excel ...'; fxBusy($('bXls'),8,'Preparing Excel...');
+  try{
+    var d=R, g=d.g, dots=d.meta.asofS.replace(/-/g,'.'), wb=new ExcelJS.Workbook();
+    await wb.xlsx.load(b64buf(TPL));
+    var ws=wb.getWorksheet('Voters & eKYC Progress'), P=d.prev;
+    var bold=function(c,b){var f=Object.assign({},c.font);f.bold=b;c.font=f;};
+    ['A1','N3'].forEach(function(a){ws.getCell(a).value=String(ws.getCell(a).value).replace(/\d{2}\.\d{2}\.\d{4}/,dots);});
+    ws.getCell('A2').value='Name of the District : '+d.meta.district;
+    ws.getCell('B6').value=d.pacs;
+    var F=function(a,f,r){ws.getCell(a).value={formula:f,result:r};};
+    ws.getCell('D6').value=g('amembers'); ws.getCell('E6').value=g('assocmembers'); F('F6','D6+E6',g('amembers')+g('assocmembers'));
+    ws.getCell('G6').value=g('aelig'); ws.getCell('H6').value=g('assocelig'); F('I6','G6+H6',g('aelig')+g('assocelig'));
+    [[6,'noekyc'],[7,'short'],[8,'m30'],[9,'others'],[10,'inelig']].forEach(function(x){
+      var r=x[0], a=g('a'+x[1]), b=g('assoc'+x[1]); ws.getCell('K'+r).value=a; ws.getCell('L'+r).value=b; F('M'+r,'K'+r+'+L'+r,a+b);
+      ['J','K','L','M'].forEach(function(c){bold(ws.getCell(c+r),r===10);});
+    });
+    ws.getCell('J10').value='Total';
+    ws.getCell('B12').value='Members with Share Capital = 0 : '+d.stats.zero+'  (included in the members total; shown under No eKYC: '+d.stats.zeroBy.noekyc+', Short SC: '+d.stats.zeroBy.short+', membership < 30 days: '+d.stats.zeroBy.m30+', Others: '+d.stats.zeroBy.others+')'; ws.getCell('B12').font={bold:true,size:11};
+    ws.getCell('B13').value='Total members in the Outstanding - Share capital list : '+(g('amembers')+g('assocmembers')); ws.getCell('B13').font={bold:true,size:11};
+    ws.getCell('N6').value=g('aekyc'); ws.getCell('O6').value=g('assocekyc'); F('P6','N6+O6',g('aekyc')+g('assocekyc'));
+    if(P){var dA=g('aelig')-P.G, dB=g('assocelig')-P.H; ws.getCell('Q6').value=dA; ws.getCell('R6').value=dB; F('S6','Q6+R6',dA+dB);} else {ws.getCell('Q6').value=ws.getCell('R6').value=ws.getCell('S6').value='-';}
+    var thin={style:'thin'}, bd={top:thin,left:thin,bottom:thin,right:thin};
+    // Telugu spelling of the names / villages in the voters lists (word by word, 3 requests at a time)
+    var tmap={}, tmsg='';
+    var wantTe=($('vlang')&&$('vlang').value==='te');
+    try{
+      if(!wantTe) throw new Error('English selected');
+      var all=collectTeluguWords();
+      if(TEL_PREFETCH.promise){
+        $('xmsg').textContent='Using cached Telugu names...';
+        tmap=await TEL_PREFETCH.promise;
+      }else{
+        $('xmsg').textContent='Converting names to Telugu...';
+        tmap=await fetchTeluguWords(all);
+      }
+      TEL_PREFETCH.map=tmap;
+    }catch(e){ tmsg=e.message; }
+    var tel=function(str){ return String(str||'').split(/\s+/).map(function(w){ return tmap[w]||w; }).join(' '); };
+    // voters list sheets
+    [['Voters List - Eligible',d.vot.filter(function(v){return v.elig;}),'D2',false],['Voters List - In Eligible',d.vot.filter(function(v){return !v.elig;}),'C2',true]].forEach(function(x){
+      var s=wb.getWorksheet(x[0]); s.getCell(x[2]).value=d.meta.society; s.getCell('H2').value=d.meta.mandal;
+      var ref=[]; for(var c=1;c<=(x[3]?9:8);c++) ref.push(JSON.parse(JSON.stringify(s.getRow(7).getCell(c).style||{})));
+      x[1].forEach(function(v,i){
+        var vals=[i+1,v.soc,tel(v.name),tel(v.father),tel(v.village),null,community(v.caste),v.sex]; if(x[3]) vals.push(v.remarks);
+        var row=s.getRow(7+i); vals.forEach(function(val,c){var cell=row.getCell(c+1); cell.value=val; cell.style=JSON.parse(JSON.stringify(ref[Math.min(c,7)])); if(c===8) cell.alignment={wrapText:true,vertical:'top'};}); row.commit();
+      });
+      [[2,12],[3,28],[4,24],[5,22]].forEach(function(w){s.getColumn(w[0]).width=w[1];}); if(x[3]) s.getColumn(9).width=70;
+    });
+    var hdr=function(row,fill){row.eachCell({includeEmpty:true},function(c){c.font={bold:true};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFD9E1F2'}};c.alignment={horizontal:'center',vertical:'middle',wrapText:true};c.border=bd;});};
+    // Member Eligibility
+    var m=wb.addWorksheet('Member Eligibility',{views:[{state:'frozen',xSplit:4,ySplit:3}]});
+    m.getCell('A1').value='MEMBER ELIGIBILITY REPORT - '+d.pacs.toUpperCase()+'  (AS ON '+d.meta.asofS+')'; m.getCell('A1').font={bold:true,size:13};
+    var heads=['Sl.No.','Admission No.','Society Admission No.','Name','Father/Spouse Name','Caste','Address','Village','Available Balance','Eligible','Less than 300','No eKYC','Default','Others','Remarks'];
+    m.getRow(2).values=heads.map(function(h,i){return (i>=10&&i<=13)?(i===10?'Ineligible':null):h;}); m.getRow(3).values=heads.map(function(h,i){return (i>=10&&i<=13)?h:null;});
+    m.mergeCells('K2:N2'); [1,2,3,4,5,6,7,8,9,10,15].forEach(function(c){m.mergeCells(2,c,3,c);});
+    hdr(m.getRow(2)); hdr(m.getRow(3));
+    d.recs.forEach(function(r,i){ var row=m.addRow([i+1,r.adm,r.soc,r.name,r.father,r.caste,r.address,r.village,r.bal,r.elig?'Yes':'',r.short?'Yes':'',r.noekyc?'Yes':'',r.def,r.others?'Yes':'',r.remarks]); row.getCell(9).numFmt='#,##0.00'; row.getCell(15).alignment={wrapText:true,vertical:'top'}; });
+    [7,18,12,28,28,8,24,20,14,9,13,10,34,9,80].forEach(function(w,i){m.getColumn(i+1).width=w;});
+    m.autoFilter={from:'A3',to:'O'+(m.rowCount)};
+    // No eKYC list
+    var n=wb.addWorksheet('No eKYC List',{views:[{state:'frozen',ySplit:3}]}); n.getCell('A1').value='INELIGIBLE MEMBERS - NO eKYC - '+d.pacs.toUpperCase()+' (AS ON '+d.meta.asofS+')'; n.getCell('A1').font={bold:true,size:13};
+    n.getRow(3).values=['Sl. No.','Society Admission No.','Name of the Member','Village']; hdr(n.getRow(3));
+    d.recs.filter(function(r){return r.noekyc;}).forEach(function(r,i){var row=n.addRow([i+1,r.soc,r.name,r.village]); row.eachCell(function(c){c.border=bd;});});
+    [8,22,34,30].forEach(function(w,i){n.getColumn(i+1).width=w;});
+    // share 0.00
+    var z=wb.addWorksheet('Share 0.00 List',{views:[{state:'frozen',ySplit:3}]}); z.getCell('A1').value='MEMBERS WITH SHARE AMOUNT 0.00 - '+d.pacs.toUpperCase()+' (AS ON '+d.meta.asofS+')'; z.getCell('A1').font={bold:true,size:13};
+    z.getRow(3).values=['Sl. No.','Admission No.','Name of the Member','Father Name','Village','Share Amount','Remarks']; hdr(z.getRow(3));
+    d.recs.filter(function(r){return r.z;}).forEach(function(r,i){var row=z.addRow([i+1,r.adm,r.name,r.father,r.village,0,r.remarks]); row.eachCell(function(c){c.border=bd;c.alignment={vertical:'top',wrapText:true};});});
+    [8,18,32,26,28,13,80].forEach(function(w,i){z.getColumn(i+1).width=w;});
+    var ord={'Voters & eKYC Progress':1,'Member Eligibility':2,'Voters List - Eligible':3,'Voters List - In Eligible':4,'No eKYC List':5,'Share 0.00 List':6}; wb.worksheets.forEach(function(s){s.orderNo=ord[s.name]||9;});
+    wb.views=[{activeTab:0}];
+    var buf=await wb.xlsx.writeBuffer(), fn='Daily Reports '+d.pacs+' '+d.meta.asofS+'.xlsx';
+    var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})); a.download=fn; document.body.appendChild(a); a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},4000); $('xmsg').textContent='Downloaded: '+fn+(!wantTe?' (voters lists in English)':Object.keys(tmap).length?' (names in the voters lists are in Telugu)':' - Telugu conversion not available'+(tmsg?': '+tmsg:'')+', names left in English'); fxDone($('bXls'),'Downloaded');
+  }catch(e){$('xmsg').textContent='Error: '+e.message; fxReset($('bXls'));}
+}
+
+
+/* inside the main page: report our height so the frame can be sized (no inner scroll bar) */
+(function(){ if(!document.body.classList.contains('emb')) return; var id='ek';
+  function s(){ try{ var h=0; [].forEach.call(document.body.children,function(c){ if(/^(SCRIPT|STYLE)$/.test(c.tagName)||getComputedStyle(c).position==='fixed') return; h=Math.max(h,c.getBoundingClientRect().bottom+window.pageYOffset); }); var m={frH:Math.ceil(h),fr:id}; parent.postMessage(m,'*'); try{ parent.parent.postMessage(m,'*'); }catch(x){} }catch(e){} }   /* content height only (not the frame height), so the frame cannot keep growing */
+  window.addEventListener('load',s); try{ new ResizeObserver(s).observe(document.body); }catch(e){} setInterval(s,800); })();
+// ---------------- page wiring ----------------
+var F={1:null,2:null,3:null};
+$('pacs').innerHTML='<option value="">- select PACS -</option>'+PACS.map(function(p){return p.n;}).sort(function(a,b){return a<b?-1:a>b?1:0;}).map(function(n){return '<option>'+esc(n)+'</option>';}).join('');
+function ready(){ $('bGen').disabled=!($('pacs').value&&F[1]&&F[2]&&F[3]); }
+[1,2,3].forEach(function(i){ $('f'+i).addEventListener('change',function(e){ F[i]=e.target.files[0]||null; $('o'+i).textContent=F[i]?'✔ '+F[i].name:''; ready(); }); });
+$('pacs').addEventListener('change',ready);
+$('vlang').addEventListener('change',function(){ if(this.value==='te'&&R){ TEL_PREFETCH={promise:null,map:{}}; prewarmTelugu(); } });
+$('bXls').addEventListener('click',function(){ $('warn').style.display='flex'; });   // warning first, then the download
+$('wNo').addEventListener('click',function(){ $('warn').style.display='none'; });
+$('wYes').addEventListener('click',function(){ $('warn').style.display='none'; downloadExcel(); });
+$('bGen').addEventListener('click',async function(){
+  fxBusy($('bGen'),10,'Reading the PDFs...'); $('res').hidden=true; R=null;
+  try{
+    var vcP=await readPdf(F[3],'Voter Card List'), meta=headerInfo(vcP.first), vc=parseVc(vcP);
+    if(!Object.keys(vc).length) throw new Error('No members found in file 3 - is it the Voter Card List (Non Eligible Voters) PDF?');
+    var vocab={}; Object.keys(vc).forEach(function(a){(vc[a].name+' '+vc[a].father).split(/\s+/).forEach(function(t){vocab[t.toLowerCase()]=1;});});
+    var vill=[]; Object.keys(vc).forEach(function(a){var v=vc[a].village; if(v&&vill.indexOf(v)<0) vill.push(v);});
+    var kyc=parseKyc(await readPdf(F[1],'Member KYC Details'),vocab,vill);
+    if(!Object.keys(kyc).length) throw new Error('No members found in file 1 - is it the Member KYC Details PDF?');
+    var castes=parseShare(await readPdf(F[2],'Outstanding - Share capital'));
+    if(!Object.keys(castes).length) box('Could not read the Caste from file 2 (Outstanding - Share capital) - Community will be blank.','warn');
+    var today=new Date(); if(!meta.asof) meta.asof={d:today.getDate(),m:today.getMonth()+1,y:today.getFullYear()};
+    meta.asofS=('0'+meta.asof.d).slice(-2)+'-'+('0'+meta.asof.m).slice(-2)+'-'+meta.asof.y;
+    var out=build($('pacs').value,kyc,vc,castes,meta); out.meta=meta; out.pacs=$('pacs').value; out.prev=null; R=out; TEL_PREFETCH={promise:null,map:{}};
+    box('Checking the previous report ...','info');
+    await new Promise(function(res){ google.script.run.withSuccessHandler(function(p){out.prev=p;res();}).withFailureHandler(function(){res();}).getPrevEligible(out.pacs,meta.asofS); });
+    showFormat();
+    var g=out.g; box('<b>'+out.pacs+'</b> as on '+meta.asofS+': members '+(g('amembers')+g('assocmembers'))+', eligible '+(g('aelig')+g('assocelig'))+', in-eligible '+(g('ainelig')+g('associnelig'))+', e-KYC done '+(g('aekyc')+g('assocekyc'))+(out.prev?' | previous report '+out.prev.prevDate:' | no earlier report stored - difference shown as "-"')+(out.stats.zero?' | members with share 0: '+out.stats.zero+' (counted)':''),'ok');
+  }catch(e){ box('Error: '+esc(e.message),'err'); }
+  if(R) fxDone($('bGen'),'Report ready'); else fxReset($('bGen')); ready();
+});
+</script>
+</body>
+</html>

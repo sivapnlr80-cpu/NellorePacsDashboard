@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Constituency Voters List</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+  :root{--bg:#f4f2fb;--card:#fff;--ink:#1e293b;--ink2:#475569;--muted:#94a3b8;--line:#e2e0ed;--violet:#6d28d9;--navy:#16397a;--green:#059669;--red:#b00020;--amber:#b45309}
+  @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#14122a;--card:#1d1b3a;--ink:#eef0ff;--ink2:#b9bfdc;--line:#3a3866}}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--ink);background-image:radial-gradient(circle at 12% 0,#ede9fe 0,transparent 45%),radial-gradient(circle at 100% 20%,#dcfce7 0,transparent 40%)}
+  .wrap{max-width:1300px;margin:0 auto;padding:14px 16px 40px}
+  .hero{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 20px;margin-bottom:14px;border-top:5px solid;border-image:linear-gradient(90deg,#ff9933 33%,#fff 33% 66%,#138808 66%) 1}
+  .hero h1{margin:0;font-size:22px;color:var(--navy)} .hero p{margin:2px 0 0;font-size:13px;color:var(--ink2)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:14px;box-shadow:0 2px 12px rgba(109,40,217,.06)}
+  .card h2{margin:0 0 10px;font-size:17px;color:var(--navy)} .step{display:inline-block;background:var(--violet);color:#fff;border-radius:50%;width:26px;height:26px;text-align:center;line-height:26px;font-size:14px;margin-right:8px}
+  button,.btn{background:linear-gradient(135deg,#7c3aed,#2563eb);color:#fff;border:0;border-radius:10px;padding:9px 16px;font-size:14px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-block}
+  button.sec,.btn.sec{background:var(--card);color:var(--violet);border:1px solid var(--line)} button:disabled{opacity:.45;cursor:not-allowed}
+  input[type=file]{padding:8px;border:1px dashed var(--violet);border-radius:10px;background:var(--bg);max-width:100%}
+  input[type=number]{width:70px;padding:5px;border:1px solid var(--line);border-radius:8px;text-align:center;background:var(--card);color:var(--ink)}
+  select{padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+  .box{padding:10px 14px;border-radius:12px;margin:10px 0;font-size:14px} .ok{background:#dcfce7;color:#166534} .warn{background:#fef3c7;color:#92400e} .err{background:#ffe4e6;color:#9f1239} .info{background:#e0e7ff;color:#3730a3}
+  .tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;max-height:520px;overflow-y:auto}
+  table{border-collapse:collapse;width:100%;font-size:13px} th,td{padding:6px 9px;border-bottom:1px solid var(--line);text-align:center} th{background:#ede9fe;color:#3b2f6b;position:sticky;top:0;white-space:nowrap}
+  td.l,th.l{text-align:left} tr.tot td{font-weight:700;background:#fff7d6;color:#000}
+  #abs{width:auto;max-width:100%;border:1.5px solid #475569} #abs th{white-space:normal;line-height:1.25;padding:5px 8px;position:static} #abs td{padding:5px 8px} #abs td.l{min-width:200px;max-width:420px} #abs th,#abs td{border:1px solid #64748b} #abs th{border-bottom:1.5px solid #475569}   /* abstract: full grid (horizontal + vertical lines) */
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0} .sub{font-size:13px;color:var(--ink2)}
+  .chip{display:inline-block;background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:2px 10px;font-size:12px;margin:2px}
+  .map{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin:8px 0}
+  .map label{font-size:12px;color:var(--ink2);display:block} [hidden]{display:none!important}
+  .r-SC{background:#fde2d4}.r-ST{background:#e5d5f7}.r-BC{background:#d5ecf8}.r-General{background:#eaf7d5}
+  #abs tr:nth-child(2) th{top:31px}
+  #testBanner{text-align:center;background:#fff;color:#e00000;font-weight:900;font-size:20px;letter-spacing:.06em;padding:8px 10px;border-bottom:3px solid #e00000;animation:blinkRed 1s steps(2,start) infinite}
+  @keyframes blinkRed{50%{opacity:0}}
+  .emb .wrap{padding-top:0} .emb #testBanner{display:none}
+  .emb .tw{max-height:none!important}   /* inside the main page every table shows fully; the page itself scrolls */
+</style>
+</head>
+<body class="<?= embed ? 'emb' : '' ?>">
+<div id="testBanner" style="<?= embed ? 'display:none' : '' ?>">THIS IS ONLY FOR TESTING PURPOSE</div>
+<div class="wrap">
+  <div class="hero">
+    <div><h1>Constituency Voters List</h1><p>Upload voters list &rarr; set village order &rarr; download Excel. Nothing is stored.</p></div>
+    <a class="btn sec" href="<?= backUrl ?>?intro=0" target="_top" style="<?= embed ? 'display:none' : '' ?>">&larr; Upload &amp; Progress</a>
+  </div>
+
+  <div class="card" id="s1">
+    <h2><span class="step">1</span>Upload eligible voters list (Excel / CSV / PDF)</h2>
+    <input type="file" id="file" accept=".xlsx,.xls,.csv,.pdf">
+    <div class="sub" style="margin-top:6px">Needs: Name, Father/Husband, Village, Community, Sex. Text PDFs only (scanned: use Excel).</div>
+    <div id="msg1"></div>
+    <div id="mapBox" hidden></div>
+  </div>
+
+  <div class="card" id="s2" hidden>
+    <h2><span class="step">2</span>Set the village order (serial 1 - X)</h2>
+    <div class="sub">Give each village a number: <b>1</b> = first. Constituency 1 is filled from village 1, then village 2 ... Villages without a number go to the <b>last constituency</b>.</div>
+    <div class="row">
+      <button class="sec" id="bAuto">Number in list order</button>
+      <button class="sec" id="bBig">Number by most members first</button>
+      <button class="sec" id="bClear">Clear all numbers</button>
+      <span class="sub" id="vsum"></span>
+    </div>
+    <div class="tw"><table id="vtab"></table></div>
+    <div id="msg2"></div>
+    <div class="row"><button id="bGen">Generate constituency list</button></div>
+  </div>
+
+  <div class="card" id="s3" hidden>
+    <h2><span class="step">3</span>Constituency-wise voters list</h2>
+    <div id="rules"></div>
+    <div class="tw"><table id="abs"></table></div>
+    <div class="row"><button id="bXls" style="background:#059669">&#11015; Download Excel (voters list + abstract)</button><span class="sub" id="xmsg"></span></div>
+    <div class="row"><b>Preview of the voters list:</b> <select id="fc"></select><span class="sub" id="pcnt"></span></div>
+    <div class="tw"><table id="ptab"></table></div>
+  </div>
+</div>
+<script>
+try{ pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; }catch(e){}   // PDF library is only needed for PDF files
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function $(id){return document.getElementById(id);}
+function box(id,t,c){$(id).innerHTML=t?'<div class="box '+c+'">'+t+'</div>':'';}
+var RAW=null, MEM=[], VIL=[], RES=null, FIELDS=['serial','general','name','father','village','age','community','sex'];
+var FLAB={serial:'Serial No.',general:'General No.',name:'Name of the Member',father:'Father / Husband',village:'Village',age:'Age',community:'Community',sex:'Sex'};
+var FPAT={father:/father|husband|guardian|w\/o|s\/o/i,name:/name/i,village:/village|locality|place|ward/i,age:/\bage\b/i,community:/communit|caste|sc\/st|category/i,sex:/\bsex\b|gender|male\/female/i,general:/general|\bg\.?\s*no\b|\bgno\b/i,serial:/serial|s\.?\s*no|sl\.?\s*no/i};
+/* headings may be Telugu, misspelt or in any order: Telugu words + fuzzy (spelling-mistake tolerant) match */
+var FTEL={father:/తండ్రి|భర్త|సంరక్షక/,name:/పేరు|సభ్యుడు|సభ్యుని|సభ్యురాలు/,village:/గ్రామ|ఊరు|వార్డు|ప్రాంతం/,age:/వయ/,community:/కుల|వర్గ|కమ్యూ/,sex:/లింగ|జెండర్|పురుష\/స్త్రీ/,general:/జనరల్|సాధారణ/,serial:/క్ర\.?\s*సం|సీరియల్|వరుస/};
+var FKEY={father:['father','husband','guardian','fathar','hubsand','spouse','relation'],name:['name','member'],village:['village','locality','place','ward','gram'],age:['age'],community:['community','caste','category'],sex:['sex','gender'],general:['general'],serial:['serial','sno','slno','sl']};
+function lev(a,b){var m=a.length,n=b.length,d=[],i,j;for(i=0;i<=m;i++){d[i]=[i];}for(j=1;j<=n;j++)d[0][j]=j;for(i=1;i<=m;i++)for(j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[m][n];}
+function hmatch(f,h){
+  h=String(h||''); if(FPAT[f].test(h)||FTEL[f].test(h)) return true;
+  var ws=h.toLowerCase().split(/[^a-z]+/).filter(function(w){return w.length>=2;});
+  return ws.some(function(w){return FKEY[f].some(function(k){ if(w===k) return true; if(k.length<4||w.length<3) return k.length>=3&&w.length>=3&&lev(w,k)<=1&&k.length<=4; return lev(w,k)<=Math.max(1,Math.floor(k.length/4)); });});
+}
+
+// ---------- reading the file ----------
+$('file').addEventListener('change',function(e){
+  var f=e.target.files[0]; $('s2').hidden=true; $('s3').hidden=true; $('mapBox').hidden=true; box('msg1','','');
+  if(!f) return; box('msg1','Reading '+esc(f.name)+' ...','info');
+  var rd=new FileReader();
+  rd.onload=function(ev){
+    var p=/\.pdf$/i.test(f.name)?readPdf(ev.target.result):Promise.resolve().then(function(){return readSheet(ev.target.result,/\.csv$/i.test(f.name));});
+    p.then(function(raw){RAW=raw; autoMap();}).catch(function(err){box('msg1','Could not read this file: '+esc(err.message),'err');});
+  };
+  rd.readAsArrayBuffer(f);
+});
+function readSheet(buf,csv){
+  var wb=csv?XLSX.read(new TextDecoder().decode(buf),{type:'string'}):XLSX.read(buf,{type:'array'}), best=null;
+  wb.SheetNames.forEach(function(n){var r=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:false,defval:''}); if(!best||r.length>best.length) best=r;});
+  if(!best||best.length<2) throw new Error('No table found');
+  return {rows:best.map(function(r){return r.map(function(c){return String(c==null?'':c).trim();});}),kind:'sheet'};
+}
+function readPdf(buf){
+  if(!window.pdfjsLib) return Promise.reject(new Error('PDF library not loaded (check internet)'));
+  return pdfjsLib.getDocument({data:buf}).promise.then(function(doc){
+    var pages=[]; for(var i=1;i<=doc.numPages;i++) pages.push(doc.getPage(i).then(function(p){return p.getTextContent();}));
+    return Promise.all(pages);
+  }).then(pdfPagesToRows);
+}
+function pdfPagesToRows(all){
+  {
+    var lines=[]; all.forEach(function(tc,pi){
+      var items=tc.items.filter(function(t){return String(t.str).trim();}).map(function(t){return {s:String(t.str).trim(),x:t.transform[4],y:t.transform[5]};});
+      items.sort(function(a,b){return b.y-a.y||a.x-b.x;});
+      var cur=null; items.forEach(function(it){ if(cur&&Math.abs(cur.y-it.y)<=3.5) cur.items.push(it); else {cur={y:it.y,items:[it],pg:pi}; lines.push(cur);} });
+    });
+    // header: find the words that give the x position of every column
+    var hx={}, hdrIdx=-1;
+    for(var i=0;i<lines.length&&i<40;i++){
+      lines[i].items.forEach(function(it){ FIELDS.forEach(function(f){ if(hx[f]===undefined&&hmatch(f,it.s)&&!(f==='name'&&hmatch('father',it.s))) hx[f]=it.x; }); });
+      if(hx.name!==undefined&&hx.village!==undefined&&hx.community!==undefined) {hdrIdx=i;}
+    }
+    if(hx.name===undefined||hx.village===undefined) throw new Error('Could not find the table headings in the PDF (use Excel)');
+    var cols=FIELDS.filter(function(f){return hx[f]!==undefined;}).sort(function(a,b){return hx[a]-hx[b];});
+    function colOf(x){var c=cols[0]; cols.forEach(function(f){ if(x>=hx[f]-8) c=f; }); return c;}
+    var rows=[], prev=null;
+    lines.forEach(function(ln,i){
+      if(i<=hdrIdx+3&&ln.pg===0&&!/^\d+$/.test(ln.items[0].s)) return;
+      var cell={}; ln.items.forEach(function(it){var c=colOf(it.x); cell[c]=(cell[c]?cell[c]+' ':'')+it.s;});
+      var first=cell[cols[0]]||'';
+      if(/^\d+$/.test(first)&&cell.name&&!/^\d+$/.test(cell.name)){ prev=cell; rows.push(prev); }
+      else if(prev&&Object.keys(cell).length&&!/^\d+$/.test(first)&&ln.pg>=0){ Object.keys(cell).forEach(function(c){ if(!/^(page|\d+)$/i.test(cell[c])) prev[c]=((prev[c]||'')+' '+cell[c]).trim(); }); }   // wrapped text of the previous row
+    });
+    if(rows.length<2) throw new Error('No member rows found in the PDF (scanned PDF? use Excel)');
+    var head=FIELDS.map(function(f){return FLAB[f];});
+    return {rows:[head].concat(rows.map(function(r){return FIELDS.map(function(f){return r[f]||'';});})),kind:'pdf',direct:true};
+  }
+}
+
+// ---------- column mapping ----------
+/* if a heading is missing / unreadable, find Sex and Community columns from the values themselves */
+function guessByValues(rows,first,map,nc){
+  var used=function(c){return Object.keys(map).some(function(k){return map[k]===c;});}, N=Math.min(rows.length-first,200);
+  [['sex',function(v){return v&&normSex(v)!=='';}],['community',function(v){return /^\s*(sc|st|bc|oc|obc|mbc|ఎస్సీ|ఎస్టీ|బీసీ|ఓసీ|ఎస్\.?సి|ఎస్\.?టి|బి\.?సి|ఓ\.?సి)/i.test(v||'');}]].forEach(function(t){
+    if(map[t[0]]!==undefined||N<1) return;
+    for(var c=0;c<nc;c++){ if(used(c)) continue; var ok=0; for(var i=first;i<first+N;i++) if(t[1](rows[i][c])) ok++; if(ok>=0.8*N){map[t[0]]=c;break;} }
+  });
+}
+function autoMap(){
+  var rows=RAW.rows, map={}, hdr=[], first=-1;
+  if(RAW.direct){ FIELDS.forEach(function(f,i){map[f]=i;}); hdr=rows[0]; first=1; }
+  else{
+    for(var i=0;i<Math.min(rows.length,30);i++){
+      var r=rows[i], L=/[A-Za-zఀ-౿]/, hasName=r.some(function(c){return /[A-Za-zఀ-౿]{3,}/.test(c)&&!FIELDS.some(function(f){return hmatch(f,c)&&c.length<40;});});
+      if(r.slice(0,3).some(function(c){return /^\d+$/.test(c);})&&hasName&&r.filter(function(c){return L.test(c);}).length>=3){first=i;break;}
+    }
+    if(first<0) throw new Error('Could not find the member rows');
+    var nc=0; rows.forEach(function(r){nc=Math.max(nc,r.length);});
+    for(var c=0;c<nc;c++){ var t=''; for(var i2=Math.max(0,first-4);i2<first;i2++) t+=' '+(rows[i2][c]||''); hdr.push(t.trim()); }   /* only the heading rows just above the data (not the society / mandal line) */
+    ['father','name','village','community','sex','age','general','serial'].forEach(function(f){
+      for(var c=0;c<hdr.length;c++){ if(Object.keys(map).some(function(k){return map[k]===c;})) continue;
+        if(hmatch(f,hdr[c])){map[f]=c;break;} }
+    });
+    guessByValues(rows,first,map,nc);
+  }
+  RAW.map=map; RAW.hdr=hdr; RAW.first=first;
+  var opts=function(sel){return '<option value="-1">(none)</option>'+hdr.map(function(h,i){return '<option value="'+i+'"'+(sel===i?' selected':'')+'>'+String.fromCharCode(65+i%26)+': '+esc(h.slice(0,28))+'</option>';}).join('');};
+  $('mapBox').innerHTML='<div class="sub"><b>Detected columns</b> (change if wrong):</div><div class="map">'+FIELDS.map(function(f){return '<div><label>'+FLAB[f]+'</label><select data-f="'+f+'">'+opts(map[f]===undefined?-1:map[f])+'</select></div>';}).join('')+'</div>';
+  $('mapBox').hidden=false;
+  Array.prototype.forEach.call($('mapBox').querySelectorAll('select'),function(s){s.addEventListener('change',function(){RAW.map[s.dataset.f]=+s.value<0?undefined:+s.value; load();});});
+  load();
+}
+function normCom(x){x=String(x||'').trim(); var t=x.replace(/[\s.\-_()]/g,'');
+  if(/^(ఎస్సీ|ఎస్‌సీ|షెడ్యూల్డ్కులాల|షెడ్యూలుకులాల|యస్సీ|యస్\.?సి)/.test(t)||/^(sc|scheduledcaste|harijan)/i.test(t.replace(/[^A-Za-z]/g,''))) return 'SC';
+  if(/^(ఎస్టీ|ఎస్‌టీ|షెడ్యూల్డ్తెగల|షెడ్యూలుతెగల|గిరిజన|యస్టీ)/.test(t)||/^(st|scheduledtribe|tribal)/i.test(t.replace(/[^A-Za-z]/g,''))) return 'ST';
+  if(/^(బీసీ|బి\.?సి|వెనుకబడిన|బిసి)/.test(t)||/^(bc|obc|mbc|backward)/i.test(t.replace(/[^A-Za-z]/g,''))) return 'BC';
+  return 'OC';}
+function normSex(x){x=String(x||'').trim().toLowerCase(); if(/^(m|m$|male|మేల్|పు|పురుష|మగ)/.test(x)||/^(mal|mle|mael)/.test(x)) return 'Male'; if(/^(f|f$|female|ఫీమేల్|స్త్రీ|స్త్రీ|మహిళ|ఆడ)/.test(x)||/^(fem|fmal|femal)/.test(x)) return 'Female'; return '';}
+function vkey(v){return v.toLowerCase().replace(/[^a-z0-9ఀ-౿]/g,'');}
+function load(){
+  var m=RAW.map, rows=RAW.rows, miss=['name','village','community','sex'].filter(function(f){return m[f]===undefined;});
+  if(miss.length){box('msg1','Please choose the column for: '+miss.map(function(f){return FLAB[f];}).join(', '),'warn'); $('s2').hidden=true; $('s3').hidden=true; return;}
+  MEM=[]; var seq=0;
+  for(var i=RAW.first;i<rows.length;i++){
+    var r=rows[i], name=(r[m.name]||'').trim(), vil=(r[m.village]||'').replace(/\s+/g,' ').trim();
+    if(!name||!vil||/^\d+$/.test(name)) continue;
+    var g=m.general!==undefined?String(r[m.general]||'').trim():''; var gn=parseInt(g.replace(/[^0-9]/g,''),10);
+    MEM.push({i:seq++,gtxt:g,g:isNaN(gn)?1e9:gn,name:name,father:m.father!==undefined?(r[m.father]||'').trim():'',village:vil,vk:vkey(vil),age:m.age!==undefined?(r[m.age]||'').trim():'',com:normCom(r[m.community]),comRaw:(r[m.community]||'').trim(),sx:normSex(r[m.sex])});
+  }
+  if(!MEM.length){box('msg1','No members found - check the column selection.','err'); return;}
+  var nosex=MEM.filter(function(x){return !x.sx;}).length;
+  var cnt={SC:0,ST:0,BC:0,OC:0,M:0,F:0}; MEM.forEach(function(x){cnt[x.com]++; if(x.sx==='Male')cnt.M++; else if(x.sx==='Female')cnt.F++;});
+  box('msg1','<b>'+MEM.length+' members</b> read | Male '+cnt.M+', Female '+cnt.F+' | SC '+cnt.SC+', ST '+cnt.ST+', BC '+cnt.BC+', General (OC) '+cnt.OC+(nosex?' | <b>'+nosex+' rows without Sex</b> - check the Sex column':''),nosex?'warn':'ok');
+  buildVillages(); $('s2').hidden=false; $('s3').hidden=true;
+}
+
+// ---------- villages and their order ----------
+function buildVillages(){
+  var by={}; VIL=[];
+  MEM.forEach(function(x){ var v=by[x.vk]; if(!v){v=by[x.vk]={vk:x.vk,names:{},n:0,SC:0,ST:0,BC:0,OC:0,first:x.i,pri:null}; VIL.push(v);} v.n++; v[x.com]++; v.names[x.village]=(v.names[x.village]||0)+1; });
+  VIL.forEach(function(v){ v.name=Object.keys(v.names).sort(function(a,b){return v.names[b]-v.names[a];})[0]; });
+  renderVillages();
+}
+function renderVillages(){
+  var h='<tr><th>Order (1-'+VIL.length+')</th><th class="l">Village</th><th>Members</th><th>SC</th><th>ST</th><th>BC</th><th>General (OC)</th></tr>';
+  var vs=VIL.slice().sort(function(a,b){ if(a.pri===null&&b.pri===null) return a.first-b.first; if(a.pri===null) return 1; if(b.pri===null) return -1; return a.pri-b.pri; });
+  vs.forEach(function(v){ h+='<tr><td><input type="number" min="1" max="'+VIL.length+'" data-k="'+esc(v.vk)+'" value="'+(v.pri===null?'':v.pri)+'"></td><td class="l">'+esc(v.name)+(Object.keys(v.names).length>1?' <span class="sub">(also: '+esc(Object.keys(v.names).filter(function(n){return n!==v.name;}).join(', '))+')</span>':'')+'</td><td><b>'+v.n+'</b></td><td>'+v.SC+'</td><td>'+v.ST+'</td><td>'+v.BC+'</td><td>'+v.OC+'</td></tr>'; });
+  $('vtab').innerHTML=h;
+  Array.prototype.forEach.call($('vtab').querySelectorAll('input'),function(i){i.addEventListener('change',function(){var v=VIL.filter(function(x){return x.vk===i.dataset.k;})[0]; v.pri=i.value===''?null:Math.max(1,parseInt(i.value,10)); renderVillages(); check();});});
+  check();
+}
+function check(){
+  var set=VIL.filter(function(v){return v.pri!==null;}), seen={}, dup=[];
+  set.forEach(function(v){ if(seen[v.pri]) dup.push(v.pri); seen[v.pri]=1; });
+  var unset=VIL.filter(function(v){return v.pri===null;});
+  $('vsum').textContent=VIL.length+' villages | numbered '+set.length+' | not numbered '+unset.length+' ('+unset.reduce(function(s,v){return s+v.n;},0)+' members -> last constituency)';
+  if(dup.length){box('msg2','Same number used twice: '+dup.filter(function(x,i){return dup.indexOf(x)===i;}).join(', ')+'. Give every village its own number.','err'); $('bGen').disabled=true;}
+  else if(!set.length){box('msg2','Give at least one village a number.','warn'); $('bGen').disabled=true;}
+  else {box('msg2','',''); $('bGen').disabled=false;}
+}
+$('bAuto').addEventListener('click',function(){VIL.slice().sort(function(a,b){return a.first-b.first;}).forEach(function(v,i){v.pri=i+1;}); renderVillages();});
+$('bBig').addEventListener('click',function(){VIL.slice().sort(function(a,b){return b.n-a.n;}).forEach(function(v,i){v.pri=i+1;}); renderVillages();});
+$('bClear').addEventListener('click',function(){VIL.forEach(function(v){v.pri=null;}); renderVillages();});
+
+// ---------- the rules ----------
+function generate(){
+  var total=MEM.length, st=MEM.filter(function(x){return x.com==='ST';}).length;
+  var scm=MEM.filter(function(x){return x.com==='SC'&&x.sx==='Male';}).length, scf=MEM.filter(function(x){return x.com==='SC'&&x.sx==='Female';}).length;
+  var NC=13-(st===0?1:0)-(scm+scf===0?2:(scf===0?1:0));
+  var share=Math.max(1,Math.floor(total/NC)),   /* 1..NC-1 get exactly total/NC (rounded down); whatever is more or less goes to the last constituency (e.g. 135 / 13 -> 12 x 10 + last 15) */ pri={}; VIL.forEach(function(v){ if(v.pri!==null) pri[v.vk]=v.pri; });
+  var known=MEM.filter(function(x){return pri[x.vk]!==undefined;}).sort(function(a,b){return pri[a.vk]-pri[b.vk]||a.g-b.g||a.i-b.i;});
+  var rest=MEM.filter(function(x){return pri[x.vk]===undefined;}).sort(function(a,b){return a.village<b.village?-1:a.village>b.village?1:a.g-b.g||a.i-b.i;});
+  var order=known.concat(rest);
+  known.forEach(function(x,i){x.c=Math.min(Math.floor(i/share)+1,NC);}); rest.forEach(function(x){x.c=NC;});
+  var C=[]; for(var k=1;k<=NC;k++) C.push({no:k,T:0,M:0,F:0,SCm:0,SCf:0,ST:0,STf:0,BC:0,BCf:0,OC:0,OCf:0,vil:{}});
+  order.forEach(function(x){var c=C[x.c-1]; c.T++; if(x.sx==='Male') c.M++; else if(x.sx==='Female') c.F++; if(x.com==='SC'){ if(x.sx==='Female') c.SCf++; else c.SCm++; } else if(x.com==='ST'){ c.ST++; if(x.sx==='Female') c.STf++; } else if(x.com==='BC'){ c.BC++; if(x.sx==='Female') c.BCf++; } else { c.OC++; if(x.sx==='Female') c.OCf++; } c.vil[x.village]=(c.vil[x.village]||0)+1;});
+  var res={}, left;
+  var seats=(scm>0?1:0)+(scf>0?1:0);
+  var sc=C.filter(function(c){return c.SCm+c.SCf>0;}).sort(function(a,b){return (b.SCm+b.SCf)-(a.SCm+a.SCf)||a.no-b.no;}).slice(0,seats);
+  var scw=sc.length&&scf>0?sc.slice().sort(function(a,b){return b.SCf-a.SCf||a.no-b.no;})[0]:null;
+  sc.forEach(function(c){res[c.no]=(c===scw)?'SC Women':'SC (Men)';});
+  left=C.filter(function(c){return !res[c.no];});
+  if(st>0&&left.length){var s1=left.slice().sort(function(a,b){return b.ST-a.ST||a.no-b.no;})[0]; res[s1.no]='ST'; left=left.filter(function(c){return c!==s1;});}
+  left.slice().sort(function(a,b){return b.BC-a.BC||a.no-b.no;}).slice(0,2).forEach(function(c){res[c.no]='BC';});
+  left=C.filter(function(c){return !res[c.no];});
+  var gw=left.length?left.slice().sort(function(a,b){return b.OCf-a.OCf||a.no-b.no;})[0]:null;
+  left.forEach(function(c){res[c.no]=(c===gw&&c.OCf>0)?'General Women':'General';});
+  C.forEach(function(c){c.res=res[c.no];});
+  RES={order:order,C:C,NC:NC,share:share,total:total,st:st,scm:scm,scf:scf,pri:pri};
+  show();
+}
+/* community x sex counts of one constituency: SC M,F | ST M,F | BC M,F | General M,F */
+function cv(c){ var o=[[c.SCm,c.SCf],[c.ST-c.STf,c.STf],[c.BC-c.BCf,c.BCf],[c.OC-c.OCf,c.OCf]], r=[]; o.forEach(function(x){r.push(x[0],x[1],x[0]+x[1]);}); return r; }   // per category: M, F, Total
+function show(){
+  var R=RES, C=R.C;
+  var why=[]; why.push('Total voters <b>'+R.total+'</b> | ST members <b>'+R.st+'</b> | SC men <b>'+R.scm+'</b>, SC women <b>'+R.scf+'</b>');
+  var cut=[]; if(R.st===0) cut.push('no ST members (-1)'); if(R.scm+R.scf===0) cut.push('no SC members (-2)'); else if(R.scf===0) cut.push('no SC women (-1)');
+  why.push('Constituencies: <b>'+R.NC+'</b>'+(cut.length?' (13 '+cut.join(', ')+')':' (13)')+' | equal voters in 1-'+(R.NC-1)+': <b>'+R.share+'</b> each, last constituency '+C[R.NC-1].T);
+  var short=C.slice(0,R.NC-1).filter(function(c){return c.T!==R.share;});
+  $('rules').innerHTML='<div class="box info">'+why.join('<br>')+'</div>'+(short.length?'<div class="box warn">Constituency '+short.map(function(c){return c.no+' ('+c.T+')';}).join(', ')+' has fewer than '+R.share+' voters - the numbered villages ran out before all constituencies were full. Number more villages.</div>':'');
+  var h='<tr><th rowspan="3">Constituency<br>No.</th><th rowspan="3">Total<br>members</th><th rowspan="3">Male</th><th rowspan="3">Female</th><th colspan="12">Community</th><th rowspan="3">Reserved<br>for</th><th rowspan="3" class="l">Villages (members)</th></tr><tr><th colspan="3">SC</th><th colspan="3">ST</th><th colspan="3">BC</th><th colspan="3">General</th></tr><tr>'+'<th>M</th><th>F</th><th>Total</th>'.repeat(4)+'</tr>', T=0,M=0,F=0,A=[0,0,0,0,0,0,0,0,0,0,0,0];
+  C.forEach(function(c){ var v=cv(c); T+=c.T;M+=c.M;F+=c.F; v.forEach(function(n,k){A[k]+=n;}); h+='<tr class="r-'+c.res.split(' ')[0]+'"><td><b>'+c.no+'</b></td><td>'+c.T+'</td><td>'+c.M+'</td><td>'+c.F+'</td>'+v.map(function(n){return '<td>'+n+'</td>';}).join('')+'<td><b>'+c.res+'</b></td><td class="l">'+Object.keys(c.vil).map(function(v){return esc(v)+' '+c.vil[v];}).join(', ')+'</td></tr>';});
+  var okc=(T===R.total&&T===M+F&&T===A[2]+A[5]+A[8]+A[11]);
+  h+='<tr class="tot"><td>Total</td><td>'+T+'</td><td>'+M+'</td><td>'+F+'</td>'+A.map(function(n){return '<td>'+n+'</td>';}).join('')+'<td colspan="2" class="l">'+(okc?'Tallied with '+R.total+' eligible members (Male + Female = Community total = Total)':'NOT tallied (members without Sex: '+(R.total-M-F)+')')+'</td></tr>';
+  $('abs').innerHTML=h;
+  $('fc').innerHTML='<option value="0">All constituencies</option>'+C.map(function(c){return '<option value="'+c.no+'">Constituency '+c.no+' ('+c.res+')</option>';}).join('');
+  preview(); $('s3').hidden=false; $('s3').scrollIntoView({behavior:'smooth'});
+}
+function preview(){
+  var f=+$('fc').value, rows=RES.order.map(function(x,i){return {n:i+1,x:x};}).filter(function(r){return !f||r.x.c===f;});
+  var h='<tr><th>Sl. No.</th><th>Constituency No.</th><th>General No.</th><th class="l">Name of the Member</th><th class="l">Father name</th><th class="l">Village</th><th>Community</th><th>Sex</th></tr>';
+  rows.slice(0,400).forEach(function(r){var x=r.x; h+='<tr><td>'+r.n+'</td><td>'+x.c+'</td><td>'+esc(x.gtxt)+'</td><td class="l">'+esc(x.name)+'</td><td class="l">'+esc(x.father)+'</td><td class="l">'+esc(x.village)+'</td><td>'+esc(x.comRaw||x.com)+'</td><td>'+x.sx+'</td></tr>';});
+  $('ptab').innerHTML=h; $('pcnt').textContent=rows.length+' voters'+(rows.length>400?' (first 400 shown - the Excel has all)':'');
+}
+$('fc').addEventListener('change',preview); $('bGen').addEventListener('click',function(){ generate(); downloadExcel(); });   // the abstract is shown below and the Excel (voters list + abstract) downloads at once
+
+// ---------- Excel ----------
+var XL='https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js', xlP=null;
+function loadXl(){ if(window.ExcelJS) return Promise.resolve(); return xlP||(xlP=new Promise(function(res,rej){var s=document.createElement('script');s.src=XL;s.onload=res;s.onerror=function(){xlP=null;rej(new Error('Could not load the Excel library (check internet)'));};document.head.appendChild(s);})); }
+function downloadExcel(){
+  $('xmsg').textContent='Preparing the Excel...';
+  loadXl().then(function(){
+    var R=RES, wb=new ExcelJS.Workbook(), ab=wb.addWorksheet('Abstract'), ws=wb.addWorksheet('Voters list',{views:[{state:'frozen',ySplit:1}]});   // Abstract = first sheet
+    var NAVY={type:'pattern',pattern:'solid',fgColor:{argb:'FF1F3A7A'}}, thin={style:'thin',color:{argb:'FF999999'}}, bd={top:thin,left:thin,bottom:thin,right:thin};
+    ws.addRow(['Sl. No.','Constituency No.','General No.','Name of the Member','Father name','Village','Community','Sex']);
+    ws.getRow(1).eachCell(function(c){c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill=NAVY;c.alignment={horizontal:'center'};c.border=bd;});
+    R.order.forEach(function(x,i){ var r=ws.addRow([i+1,x.c,x.gtxt,x.name,x.father,x.village,x.comRaw||x.com,x.sx]); var f={type:'pattern',pattern:'solid',fgColor:{argb:x.c%2?'FFFFFFFF':'FFEEF3FB'}};
+      r.eachCell(function(c,k){c.border=bd;c.fill=f; if([1,2,3,7,8].indexOf(k)>=0) c.alignment={horizontal:'center'};}); });
+    var last=ab.rowCount;
+    var t=ab.addRow(['ABSTRACT - Constituency wise voters (eligible members: '+R.total+')']); t.getCell(1).font={bold:true,size:12,color:{argb:'FF1F3A7A'}};
+    ab.addRow([]);
+    var h=ab.addRow(['Constituency No.','Total members','Male','Female','Community'].concat(new Array(11).fill('')).concat(['Reserved for'])), h2=ab.addRow(['','','','','SC','','','ST','','','BC','','','General','','','']), h3=ab.addRow(['','','','','M','F','Total','M','F','Total','M','F','Total','M','F','Total','']);
+    [1,2,3,4,17].forEach(function(c){ ab.mergeCells(h.number,c,h3.number,c); }); ab.mergeCells(h.number,5,h.number,16);
+    [5,8,11,14].forEach(function(c){ ab.mergeCells(h2.number,c,h2.number,c+2); });
+    [h,h2,h3].forEach(function(rw){ rw.eachCell({includeEmpty:true},function(c){c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill=NAVY;c.alignment={horizontal:'center',vertical:'middle'};c.border=bd;}); });
+    var f1=ab.rowCount+1, rg=function(col){return "'Voters list'!$"+col+'$2:$'+col+'$'+last;};
+    R.C.forEach(function(c){ var rn=ab.rowCount+1, v=cv(c), cnt=function(com,sx){return 'COUNTIFS('+rg('B')+',A'+rn+','+rg('G')+',"'+com+'*",'+rg('H')+',"'+sx+'")';}, tt=function(a,b,k){return {formula:a+rn+'+'+b+rn,result:v[k]};};
+      var r=ab.addRow([c.no,{formula:'COUNTIF('+rg('B')+',A'+rn+')',result:c.T},{formula:'COUNTIFS('+rg('B')+',A'+rn+','+rg('H')+',"Male")',result:c.M},{formula:'COUNTIFS('+rg('B')+',A'+rn+','+rg('H')+',"Female")',result:c.F},
+        {formula:cnt('SC','Male'),result:v[0]},{formula:cnt('SC','Female'),result:v[1]},tt('E','F',2),
+        {formula:cnt('ST','Male'),result:v[3]},{formula:cnt('ST','Female'),result:v[4]},tt('H','I',5),
+        {formula:cnt('BC','Male'),result:v[6]},{formula:cnt('BC','Female'),result:v[7]},tt('K','L',8),
+        {formula:'C'+rn+'-E'+rn+'-H'+rn+'-K'+rn,result:v[9]},{formula:'D'+rn+'-F'+rn+'-I'+rn+'-L'+rn,result:v[10]},tt('N','O',11),c.res]); r.eachCell(function(x){x.border=bd;x.alignment={horizontal:'center'};}); });
+    var f2=ab.rowCount, tr=ab.rowCount+1, sum=function(k){return R.C.reduce(function(a,c){return a+k(c);},0);};
+    var T=sum(function(c){return c.T;}), M=sum(function(c){return c.M;}), F=sum(function(c){return c.F;}), A=new Array(12).fill(0); R.C.forEach(function(c){cv(c).forEach(function(n,k){A[k]+=n;});});
+    var ok=(T===R.total&&T===M+F&&T===A[2]+A[5]+A[8]+A[11]);
+    var cols=['B','C','D','E','F','G','H','I','J','K','L','M','N','O','P'], vals=[T,M,F].concat(A);
+    var rr=ab.addRow(['Total'].concat(cols.map(function(col,k){return {formula:'SUM('+col+f1+':'+col+f2+')',result:vals[k]};})).concat([{formula:'IF(AND(B'+tr+'='+R.total+',B'+tr+'=C'+tr+'+D'+tr+',B'+tr+'=G'+tr+'+J'+tr+'+M'+tr+'+P'+tr+'),"Tallied with '+R.total+' eligible members","NOT tallied")',result:ok?'Tallied with '+R.total+' eligible members':'NOT tallied'}]));
+    rr.eachCell(function(c){c.font={bold:true};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFF1CC'}};c.border=bd;c.alignment={horizontal:'center'};});
+    [16,14,10,10,8,8,8,8,8,8,8,8,8,8,8,8,24].forEach(function(w,i){ab.getColumn(i+1).width=w;});
+    [8,16,12,34,30,24,12,8].forEach(function(w,i){ws.getColumn(i+1).width=w;});
+    var p=wb.addWorksheet('Village order used'); p.addRow(['Order','Village','Members','Constituencies']);
+    p.getRow(1).eachCell(function(c){c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill=NAVY;});
+    VIL.slice().sort(function(a,b){return (a.pri===null)-(b.pri===null)||(a.pri||0)-(b.pri||0)||a.first-b.first;}).forEach(function(v){
+      var cs={}; R.order.forEach(function(x){ if(x.vk===v.vk) cs[x.c]=1; }); p.addRow([v.pri===null?'-':v.pri,v.name,v.n,Object.keys(cs).join(', ')+(v.pri===null?'  (not numbered -> last constituency)':'')]); });
+    [9,34,10,50].forEach(function(w,i){p.getColumn(i+1).width=w;});
+    return wb.xlsx.writeBuffer();
+  }).then(function(buf){
+    var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})); a.download='Constituency voters list.xlsx'; document.body.appendChild(a); a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},4000); $('xmsg').textContent='Downloaded: Constituency voters list.xlsx (Abstract sheet first, then Voters list). Use the button to download again.';
+  }).catch(function(e){$('xmsg').textContent='Error: '+e.message;});
+}
+$('bXls').addEventListener('click',downloadExcel);
+
+/* inside the main page: report our height so the frame can be sized (no inner scroll bar) */
+(function(){ if(!document.body.classList.contains('emb')) return; var id='cons';
+  function s(){ try{ var h=0; [].forEach.call(document.body.children,function(c){ if(/^(SCRIPT|STYLE)$/.test(c.tagName)||getComputedStyle(c).position==='fixed') return; h=Math.max(h,c.getBoundingClientRect().bottom+window.pageYOffset); }); var m={frH:Math.ceil(h),fr:id}; parent.postMessage(m,'*'); try{ parent.parent.postMessage(m,'*'); }catch(x){} }catch(e){} }   /* Apps Script serves every page inside 2 iframes, so the Upload page is 2 levels up */   /* content height only (not the frame height), so the frame cannot keep growing */
+  window.addEventListener('load',s); try{ new ResizeObserver(s).observe(document.body); }catch(e){} setInterval(s,800); })();
+</script>
+</body>
+</html>

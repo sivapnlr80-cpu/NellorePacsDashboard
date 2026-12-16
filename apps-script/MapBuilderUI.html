@@ -1,0 +1,884 @@
+<style>
+  /* order: 1 choose map, 2 the loaded map (full width, directly below), 3 the steps below the map */
+  .mb-steps{display:flex;flex-direction:column;gap:12px;margin-top:14px}
+  #mbLeft{display:contents}
+  #mbStep1{order:1}#mbRight{order:2}#mbSteps{order:3;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;align-items:start}
+  #mbSteps .mb-card{margin-bottom:0}#mbSteps .mb-wide{grid-column:1/-1}
+  .mb-card{background:rgba(255,255,255,.95);border:1px solid rgba(124,58,237,.14);border-radius:16px;padding:14px 16px;box-shadow:0 2px 10px rgba(124,58,237,.06);margin-bottom:12px}
+  .mb-card h3{margin:0 0 8px;font-size:14.5px;color:#0B2A6F;display:flex;align-items:center;gap:8px}
+  .mb-btn:hover{filter:brightness(1.1);transform:translateY(-2px);box-shadow:0 7px 14px rgba(15,23,42,.22)}.mb-btn:focus-visible{outline:3px solid #fde047;outline-offset:2px}.mb-btn:disabled{opacity:.5;cursor:not-allowed;transform:none;filter:none}.mb-btn:active{transform:translateY(2px);box-shadow:none}
+  .mb-card h3 i{font-style:normal;background:#0B2A6F;color:#fff;border-radius:50%;width:22px;height:22px;display:inline-grid;place-items:center;font-size:12px}
+  .mb-btn{position:relative;overflow:hidden;transition:transform .12s,filter .15s,box-shadow .12s,background .15s;box-shadow:0 2px 0 rgba(15,23,42,.18);border:0;border-radius:9px;padding:8px 13px;font:600 13px Inter,sans-serif;cursor:pointer;color:#fff;background:linear-gradient(135deg,#7c3aed,#6366f1)}
+  .mb-btn.g{background:linear-gradient(135deg,#16a34a,#0a7d36)} .mb-btn.s{background:#fff;color:#6d28d9;border:1px solid var(--strong)}
+  .mb-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
+  .mb-list{max-height:380px;overflow:auto;border:1px solid var(--soft);border-radius:10px;padding:4px 8px;background:#fff}
+  .mb-list label{display:flex;align-items:center;gap:7px;padding:3px 0;font-size:13px;cursor:pointer;border-bottom:1px dashed #eee}
+  .mb-two{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}.mb-colL{flex:0 1 350px;min-width:260px;max-width:100%}.mb-colM{flex:0 1 260px;min-width:220px;max-width:100%}.mb-colR{flex:1 1 440px;min-width:0}
+  .rsk-item{border:1px solid #e2e8f0;border-radius:10px;padding:6px 9px;margin:0 0 6px;background:#fff}.rsk-item b{font-size:12.5px;color:#0B2A6F}.rsk-item div{font-size:12px;color:#475569;margin-top:2px}.rsk-item button{float:right;border:0;background:#ede9fe;color:#6d28d9;border-radius:6px;padding:2px 8px;font:600 11px inherit;cursor:pointer}.gp-tag{font-size:10.5px;color:#334155;border-radius:6px;padding:1px 6px;margin-left:4px;white-space:nowrap}.te-tag{font-size:12px;color:#0f766e;margin-left:4px}.rsk-tag{font-size:10.5px;color:#7c3aed;background:#f3e8ff;border-radius:6px;padding:1px 6px;margin-left:4px;white-space:nowrap}.mb-colR .mb-card{margin:0}
+  #mbPacs,.mb-row select{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+  .rgrp{border:1px solid #e2e8f0;border-radius:10px;margin:6px 0;background:#fff;overflow:hidden}.rgrp.on{border-color:#a78bfa;box-shadow:0 0 0 2px rgba(167,139,250,.18)}.rhead{display:flex;align-items:center;gap:8px;padding:6px 9px;background:#f5f3ff;font-size:13px;color:#0B2A6F;cursor:pointer;margin:0;border:0}.rgrp>.vrow{padding:3px 9px 3px 26px;border-bottom:1px dashed #eee}.rf{background:#fff;border-radius:14px;padding:16px 18px;width:min(96vw,920px);max-height:88vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+  .mb-ask .rf{width:min(96vw,920px);max-height:88vh;overflow:auto;box-sizing:border-box}.mb-ask .rf div{background:none;border-radius:0;padding:0;width:auto;box-shadow:none}.mb-ask .rf .chip.bad{background:#fff1f2;padding:3px 8px;border-radius:8px}
+  .mb-ask .rf input,.mb-ask .rf select{margin:0;box-sizing:border-box;min-width:0}.mb-ask .rf .rf-row>*,.mb-ask .rf .rf-r{min-width:0}.mb-ask .rf .rf-add{width:100%}.mb-ask .rf .rf-rows{overflow-x:hidden}
+  .rf-h{display:grid;grid-template-columns:200px minmax(0,1fr) 30px;gap:10px;font:700 12px Inter,sans-serif;color:#475569;margin:2px 0 4px}.rf-rows{max-height:52vh;overflow:auto;padding-right:4px}
+  .rf-row{display:grid;grid-template-columns:200px minmax(0,1fr) 30px;gap:10px;align-items:start;padding:8px 0;border-top:1px solid #eef0f6}.rf-row input{margin:0}.rf-r .rv{width:100%}
+  .rf-add{margin-top:6px;font-size:12px;padding:3px 6px;max-width:100%}.rf-x{border:0;background:#fee2e2;color:#b91c1c;border-radius:8px;cursor:pointer;height:30px}.rf-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+  .chip{display:inline-block;font-size:11.5px;border-radius:8px;padding:3px 8px;margin:4px 6px 0 0;line-height:1.5}.chip.ok{background:#dcfce7;color:#166534}.chip.ok i{color:#15803d;font-style:normal;opacity:.8;margin-left:4px}
+  .chip.bad{background:#fff1f2;color:#9f1239;border:1px solid #fecdd3;display:block}.chip.bad a{color:#6d28d9;font-weight:700}.chip.bad select{font-size:11.5px;padding:2px 4px}
+  @media(max-width:760px){.rf-h{display:none}.rf-row{grid-template-columns:minmax(0,1fr) 30px}.rf-row .rn{grid-column:1/2}.rf-row .rf-r{grid-column:1/3}}
+  .mbnum.auto{color:#64748b;background:#f1f5f9}
+  .mb-lab{display:flex;gap:5px;align-items:center;padding:2px 0;border-bottom:1px dashed #eee} .mb-lab input[type=text]{flex:1;padding:3px 6px;font-size:12.5px;min-width:0}
+  .mb-lab b{width:22px;text-align:right;color:#94a3b8;font-size:11px} .mb-lab button{border:0;background:#f3f1f9;border-radius:6px;cursor:pointer;padding:2px 6px;font-size:12px} .mb-lab.warn input{border-color:#f59e0b;background:#fffbeb}
+  .mb-cv{position:relative;border:1px solid var(--soft);border-radius:12px;overflow:auto;background:#fff}
+  .mb-ask{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:99999}.mb-ask div{background:#fff;border-radius:14px;padding:16px 18px;width:min(92vw,420px);box-shadow:0 10px 40px rgba(0,0,0,.3)}.mb-ask textarea,.mb-ask input{width:100%;box-sizing:border-box;padding:7px 9px;font:14px Inter,sans-serif;margin:8px 0}
+  .mb-cv canvas{display:block;max-width:100%;height:auto;cursor:crosshair}
+  .mb-out canvas{height:auto;border-radius:10px;box-shadow:0 6px 24px rgba(15,23,42,.18)}
+  .mb-cv.zm canvas{cursor:grab}.mb-cv.drag canvas{cursor:grabbing}.mb-cv.zm{touch-action:pan-x pan-y}
+  .mb-zm{display:inline-flex;align-items:center;gap:5px;margin-left:auto}.mb-zm b{min-width:46px;text-align:center;font-size:12.5px;color:#0B2A6F}.mb-zm .mb-btn{padding:6px 11px;font-size:15px}
+  .mb-vot{display:grid;grid-template-columns:1fr 78px 90px;gap:4px 8px;font-size:12.5px;align-items:center} .mb-vot input{padding:3px 6px;width:90px;text-align:right}
+  .mb-prog{height:10px;border-radius:6px;background:#e5e7eb;overflow:hidden;margin:6px 0 2px}.mb-prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7c3aed,#6366f1);transition:width .35s}.mb-prog.ok i{background:#16a34a}.mb-prog.busy i{background-size:30px 30px;background-image:linear-gradient(135deg,rgba(255,255,255,.3) 25%,transparent 25%,transparent 50%,rgba(255,255,255,.3) 50%,rgba(255,255,255,.3) 75%,transparent 75%);animation:mbst 1s linear infinite}@keyframes mbst{to{background-position:30px 0}}
+  #mbFixBar{position:sticky;top:6px;z-index:50;box-shadow:0 4px 18px rgba(249,115,22,.35)}
+  .mb-msg{font-size:12.5px;color:#475569;margin-top:4px;min-height:16px}
+</style>
+<script>
+/* PACS Map builder (Maps > PACS Map): village labels -> village regions (flood fill in the browser) -> customised PACS map with constituency numbers */
+var MB={key:'',name:'',img:null,w:0,h:0,px:null,labels:[],ids:null,reg:[],pacsData:{},pacs:'',sel:{},nums:{},fix:null,voters:{},N:13,mode:'',modeK:-1,opt:{faded:false,tint:true,nums:true},pacsList:null,busy:false};
+function $m(i){return document.getElementById(i);}
+function mbMsg(t,bad,ok){ ['mbMsg','mbMsg2'].forEach(function(id){ var e=$m(id); if(e){ e.textContent=t||''; e.style.color=bad?'#9f1239':ok?'#15803d':'#475569'; e.style.fontWeight=(bad||ok)?'700':'400'; } }); }
+/* progress bar: moving while working, solid green with a tick when finished */
+function mbProgress(p,txt){ var b=$m('mbProgBox'),r=$m('mbProg'); if(!b) return; b.style.display=''; r.className='mb-prog busy'; r.firstChild.style.width=Math.max(4,Math.min(98,p))+'%'; mbMsg('\u23F3 '+txt); }
+function mbDone(txt,bad){ var b=$m('mbProgBox'),r=$m('mbProg'); if(r&&b){ b.style.display=''; r.className='mb-prog'+(bad?'':' ok'); r.firstChild.style.width='100%'; if(bad) r.firstChild.style.background='#e11d48'; else r.firstChild.style.background=''; } mbMsg((bad?'':'\u2714 ')+txt,bad,!bad); if(!bad){ clearTimeout(MB.pt); MB.pt=setTimeout(function(){ var bb=$m('mbProgBox'); if(bb) bb.style.display='none'; },12000); } }
+/* the Apps Script page is sandboxed: prompt()/alert() do not work, so questions are asked in our own small box */
+function mbDisclaimer(cb){
+  var o=document.createElement('div'); o.className='mb-ask'; o.innerHTML='<div><b style="color:#dc2626;font:700 15px Tahoma,Verdana,sans-serif">Disclaimer</b><p style="margin:8px 0 12px;color:#dc2626;font:12px/1.55 Tahoma,Verdana,sans-serif">Maps are for general reference only. Boundaries are indicative and may differ from official records - verify with Revenue / Survey / Panchayat Raj records before use.</p><div style="display:flex;gap:8px;justify-content:flex-end;padding:0;box-shadow:none;width:auto"><button class="mb-btn s" id="mbDcNo">Cancel</button><button class="mb-btn g" id="mbDcOk">I understand - Download</button></div></div>';
+  document.body.appendChild(o); o.querySelector('#mbDcNo').addEventListener('click',function(){ o.remove(); }); o.querySelector('#mbDcOk').addEventListener('click',function(){ o.remove(); cb(); }); o.querySelector('#mbDcOk').focus();
+}
+function mbAsk(title,val,cb,multi){ var o=document.createElement('div'); o.className='mb-ask'; o.innerHTML='<div><b>'+esc(title)+'</b>'+(multi?'<textarea rows="9">':'<input type="text" value="">')+(multi?'</textarea>':'')+'<div style="display:flex;gap:8px;justify-content:flex-end;padding:0;box-shadow:none;width:auto"><button class="mb-btn s" id="mbAskNo">Cancel</button><button class="mb-btn g" id="mbAskOk">OK</button></div></div>'; document.body.appendChild(o); var f=o.querySelector(multi?'textarea':'input'); f.value=val||''; f.focus();
+  var done=function(v){ o.remove(); if(v!==null) cb(v); }; o.querySelector('#mbAskOk').addEventListener('click',function(){ done(f.value); }); o.querySelector('#mbAskNo').addEventListener('click',function(){ done(null); }); if(!multi) f.addEventListener('keydown',function(e){ if(e.key==='Enter') done(f.value); }); }
+function mbGroup(n){ return String(n).replace(/\s*[-–]\s*\d+$/,'').replace(/\s+/g,' ').trim(); }
+function mbNorm(s){ return String(s).toLowerCase().replace(/[^a-z0-9]/g,''); }
+function mbVillages(){ var m={}; MB.labels.forEach(function(l,k){ var g=mbGroup(l.name); (m[g]=m[g]||[]).push(l.alias!=null?l.alias:k); }); return m; }
+
+/* ---------------- page ---------------- */
+function mbShow(){
+  var maps=[]; DATA.divisions.forEach(function(d){ d.subs.forEach(function(s){ s.maps.forEach(function(m){ if(m.vbHas) maps.push({key:m.vbKey,name:m.name+' ('+d.div+')'}); }); }); });   // only the Survey of India village boundary maps
+  $m('mout').innerHTML='<div class="mhead"><h2>PACS Map <span style="font:700 12px Poppins,Segoe UI,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#ea580c;background:#fff7ed;border:1px solid #fdba74;border-radius:999px;padding:3px 10px;margin-left:8px;vertical-align:3px">Maps Carving</span></h2><span class="sp"></span><span class="sub">Pick a Survey of India mandal map &rarr; choose the PACS and tick its villages (type the RSK numbers) &rarr; build the PACS map</span></div>'+
+   '<div class="mb-steps"><div id="mbLeft">'+
+   '<div class="mb-card" id="mbStep1"><h3><i>1</i> Mandal map</h3><div class="mb-row"><select id="mbMap" style="flex:1"><option value="">-- choose mandal (Survey of India map) --</option>'+maps.map(function(m){return '<option value="'+esc(m.key)+'">'+esc(m.name)+'</option>';}).join('')+'</select><button class="mb-btn" id="mbOpen">Open</button></div>'+
+    '<div class="sub">Survey of India village boundary maps (upload them in the &ldquo;Upload / replace maps&rdquo; tab as <b>&lt;mandal&gt; vb</b>).</div></div>'+
+   '<div id="mbSteps" style="display:none">'+
+   '<div class="mb-card" id="mbOldStep2" style="display:none"><h3><i>2</i> Villages on this map</h3><div class="mb-row"><button class="mb-btn" id="mbDet">&#128269; Detect villages (AI)</button><button class="mb-btn s" id="mbAdd">&#10133; Add by click</button><button class="mb-btn s" id="mbAddList">&#128221; Add from list</button><button class="mb-btn g" id="mbSaveIdx">&#128190; Save list</button></div><div class="mb-row"><label class="sub" title="Higher = regions spread more (use when a village is cut short); lower = regions stay tight">Region tolerance <input type="text" id="mbTol" value="45" style="width:48px;text-align:center"></label><button class="mb-btn s" id="mbRe">Re-calculate regions</button></div>'+
+    '<div id="mbProgBox" style="display:none"><div class="mb-prog busy" id="mbProg"><i></i></div></div><div class="mb-msg" id="mbMsg2" style="margin:4px 0"></div><div class="sub" id="mbVc"></div><div id="mbWeak" style="display:none;margin:6px 0;padding:8px 10px;border-radius:10px;background:#fffbeb;border:1px solid #f59e0b;font-size:12.5px"></div><div class="mb-list" id="mbLabs" style="margin-top:6px"></div></div>'+
+   '<div class="mb-card mb-wide"><h3><i>2</i> PACS and its villages</h3><div id="mbMergeTop"></div><div class="mb-two"><div class="mb-colL"><div class="sub">Select the PACS and tick its villages. Villages of an RSK share one number. Type <b>1</b> for the RSK or village you want first; the rest are numbered clockwise from the selected start direction (North-East by default), without gaps.</div><div class="mb-row"><select id="mbPacs" style="flex:1"></select></div><div id="mbRskRow" class="sub" style="margin:6px 0"></div><div class="mb-row"><label class="sub">Names on the map <select id="mbNm" style="width:auto"><option value="en">English</option><option value="te">Telugu (తెలుగు)</option><option value="both">Telugu / English</option></select></label><button class="mb-btn s" id="mbTeGen" title="Telugu spelling of all villages of this mandal (AI), then you can edit">&#3108;&#3142;&#3122;&#3137;&#3095;&#3137; Telugu names</button></div><div class="mb-row" id="mbUrbRow" style="display:none"><label class="sub" title="Villages that LGD lists under a municipality / nagar panchayat / corporation">Urban villages <select id="mbUrb" style="width:auto"><option value="keep">Keep in PACS (marked urban)</option><option value="out">Leave out of PACS</option></select></label><div class="sub" id="mbUrbNote" style="width:100%"></div></div><div class="mb-row"><input type="text" id="mbQ" placeholder="Search village..." style="flex:1"><button class="mb-btn s" id="mbAll">All</button><button class="mb-btn s" id="mbNone">None</button></div>'+
+    '<label class="sub" title="Select all eligible villages, including those hidden by search"><input type="checkbox" id="mbSelectAll"> Select all villages</label><div class="mb-list" id="mbVil"></div><div class="mb-row"><button class="mb-btn g" id="mbSavePacs">&#128190; Save PACS villages</button></div></div><div class="mb-colR" id="mbPrevCol"></div></div></div>'+
+   '<div class="mb-card mb-wide"><button class="mb-btn s" id="mbBuild" style="width:100%;padding:9px">&#8635; Refresh PACS map</button><div class="mb-msg" id="mbMsg"></div></div>'+
+   '</div></div><div id="mbRight"><div class="mb-card"><div id="mbFixBar" style="display:none;margin-bottom:8px;padding:9px 12px;border-radius:10px;background:#fff7ed;border:1px solid #f97316"><b id="mbFixTx"></b><div class="mb-row"><button class="mb-btn s" id="mbFixSkip">Skip</button><button class="mb-btn g" id="mbFixDone">Apply now</button><button class="mb-btn s" id="mbFixCancel">Cancel</button></div></div><h3>Mandal map <span class="sub" id="mbHint" style="font-weight:500"></span></h3><div class="mb-row"><label class="sub"><input type="checkbox" id="mbGpc" checked> Gram Panchayat colours</label><label class="sub"><input type="checkbox" id="mbGpn" checked> GP names</label><label class="sub"><input type="checkbox" id="mbUrc" checked> Urban areas</label><label class="sub" style="display:none"><input type="checkbox" id="mbDim"></label><button class="mb-btn s" id="mbClr">Untick all</button><span class="mb-zm"><button class="mb-btn s" data-z="cv:-1" title="Zoom out">&minus;</button><b id="mbZcv">100%</b><button class="mb-btn s" data-z="cv:1" title="Zoom in">&plus;</button><button class="mb-btn s" data-z="cv:0" title="Fit to screen">Fit</button></span></div><div class="mb-cv" id="mbCvBox" style="max-height:min(78vh,720px)"><canvas id="mbCv"></canvas></div><div class="sub">Zoom with + / &minus; (or Ctrl + mouse wheel) and drag to move around the map.</div><div id="mbGpLeg" class="sub" style="margin-top:6px;line-height:1.9"></div></div>'+
+   '<div class="mb-card mb-out" id="mbOutCard" style="display:none"><h3>PACS map</h3><div class="mb-row"><span class="mb-zm"><button class="mb-btn s" data-z="out:-1" title="Zoom out">&minus;</button><b id="mbZout">100%</b><button class="mb-btn s" data-z="out:1" title="Zoom in">&plus;</button><button class="mb-btn s" data-z="out:0">Fit</button></span><button class="mb-btn s" id="mbPrintPreview">&#128269; Print preview</button><button class="mb-btn g" id="mbPng">&#11015; Download PNG + PDF</button><button class="mb-btn s" id="mbPngOnly">PNG only</button><button class="mb-btn s" id="mbPdfOnly">PDF only</button><button class="mb-btn s" id="mbCopy" title="Copy the RSK table as text (to paste in WhatsApp / Word)">&#128203; Copy table</button><button class="mb-btn s" id="mbCsv">&#11015; RSK table (CSV)</button></div><div class="mb-cv" id="mbOutBox" style="max-height:min(80vh,720px)"><canvas id="mbOut"></canvas></div></div></div></div>';
+  (function(){ var oc=$m('mbOutCard'), pc=$m('mbPrevCol'); if(oc&&pc){ pc.appendChild(oc); oc.style.display=''; var h=oc.querySelector('h3'); if(h) h.innerHTML='PACS map <span class="sub" id="mbPrevHint" style="font-weight:500">- builds here as you tick the villages</span>'; var cvb=$m('mbOutBox'); if(cvb){ cvb.style.display='none'; } var em=document.createElement('div'); em.id='mbPrevEmpty'; em.className='sub'; em.style.cssText='padding:30px 10px;text-align:center'; em.textContent='Choose the PACS and tick its villages - the PACS map appears here.'; oc.appendChild(em); } })();
+  ['mbProgBox','mbMsg2','mbWeak'].forEach(function(id){ var e=$m(id), t=$m('mbMergeTop'); if(e&&t) t.appendChild(e); });   // progress and fix messages are shown inside the merged card
+  $m('mbOpen').addEventListener('click',function(){ if($m('mbMap').value) mbOpen($m('mbMap').value,$m('mbMap').options[$m('mbMap').selectedIndex].text.replace(/\s*\(.*\)\s*$/,'')); });
+  $m('mbDet').addEventListener('click',mbDetect); $m('mbAdd').addEventListener('click',function(){ MB.mode='add'; mbMsg('Now click on the map exactly where the village name is printed.'); });
+  $m('mbAddList').addEventListener('click',function(){ mbAsk('Paste the village names (one per line). Then you click where each one is printed on the map.','',function(v){ var q=v.split(/\n/).map(function(x){return x.trim();}).filter(Boolean); if(q.length){ MB.fix={kind:'list',q:q,i:0,seeds:{}}; mbFixShow(); } },true); });
+  $m('mbSaveIdx').addEventListener('click',mbSaveIdx); $m('mbSavePacs').addEventListener('click',mbSavePacs); $m('mbBuild').addEventListener('click',function(){ var b=this; if(window.fxBusy) fxBusy(b,50,'Refreshing...'); setTimeout(function(){ mbBuild(); if(window.fxDone) fxDone(b,'Refreshed'); },30); });
+  $m('mbCv').addEventListener('click',mbClick); 
+  $m('mbFixSkip').addEventListener('click',function(){ mbFixNext(); }); $m('mbFixDone').addEventListener('click',mbFixApply); $m('mbFixCancel').addEventListener('click',function(){ MB.fix=null; $m('mbFixBar').style.display='none'; mbDraw(); }); $m('mbDim').addEventListener('change',mbDraw); $m('mbGpc').addEventListener('change',mbDraw); $m('mbGpn').addEventListener('change',mbDraw); $m('mbClr').addEventListener('click',function(){ MB.sel={}; mbLabUI(); mbVilUI(); mbDraw(); }); $m('mbRe').addEventListener('click',function(){ MB.tol=Math.max(10,Math.min(120,parseInt($m('mbTol').value,10)||45)); mbProgress(40,'Calculating regions...'); setTimeout(function(){ mbSegment(); mbUI(); mbDone('Completed: regions recalculated.'); },40); }); $m('mbQ').addEventListener('input',mbVilUI);
+  $m('mbAll').addEventListener('click',function(){ Object.keys(mbVillages()).forEach(function(v){MB.sel[v]=true;}); mbVilUI(); mbDraw(); });
+  $m('mbNone').addEventListener('click',function(){ MB.sel={}; mbVilUI(); mbDraw(); });
+  $m('mbSelectAll').addEventListener('change',function(){ mbSetAllVillages(this.checked); });
+  $m('mbPacs').addEventListener('change',mbPickPacs);
+  $m('mbNm').addEventListener('change',function(){ MB_NM=this.value; if((MB_NM!=='en')&&!Object.keys(MB_TEL).length) mbMsg('No Telugu names yet - press the Telugu names button first.',true); mbVilUI(); mbLive(); });
+  $m('mbTeGen').addEventListener('click',mbTeluguMenu);
+  $m('mbUrb').value=MB_URB; $m('mbUrb').addEventListener('change',function(){ MB_URB=this.value; try{ localStorage.setItem('mbUrb',MB_URB); }catch(e){} mbVilUI(); mbDraw(); });
+  $m('mbUrc').addEventListener('change',mbDraw);
+  /* downloads: the disclaimer is NOT printed on the files - it is shown as an alert before the download starts */
+  function mbLoadImage(url){
+    return new Promise(function(res,rej){
+      var img=new Image();
+      img.onload=function(){res(img);};
+      img.onerror=function(){rej(new Error('Could not load district or mandal map'));};
+      img.src=url;
+    });
+  }
+
+  function mbCompositePrint(pacsCanvas){
+    var leftW=520, gap=20, rightW=Math.max(1080,pacsCanvas.width), outW=leftW+gap+rightW, header=96;
+    var leftMapH=470, cv=document.createElement('canvas');
+    cv.width=outW; cv.height=Math.max(pacsCanvas.height+header+30,header+leftMapH*2+60);
+    var g=cv.getContext('2d');
+    g.fillStyle='#fff'; g.fillRect(0,0,cv.width,cv.height);
+    g.fillStyle='#0b2a6f'; g.fillRect(0,0,outW,header);
+    g.fillStyle='#FF9933'; g.fillRect(0,0,outW/3,6);
+    g.fillStyle='#fff'; g.fillRect(outW/3,0,outW/3,6);
+    g.fillStyle='#138808'; g.fillRect(2*outW/3,0,outW/3,6);
+    g.fillStyle='#fff'; g.font='800 24px Inter,"Nirmala UI",Arial';
+    g.fillText((MB.pacs||'PACS')+' - Election Print Pack',24,46);
+    g.font='500 14px Inter,"Nirmala UI",Arial';
+    g.fillText(MB.name+' Mandal • SPSR Nellore District',24,76);
+
+    var promise=Promise.resolve(null);
+    if(window.loadMap) promise=loadMap('district').then(function(url){return mbLoadImage(url);}).catch(function(){return null;});
+    return promise.then(function(districtImg){
+      var districtCanvas=document.createElement('canvas');
+      districtCanvas.width=leftW; districtCanvas.height=leftMapH;
+      var dg=districtCanvas.getContext('2d');
+      dg.fillStyle='#fff'; dg.fillRect(0,0,leftW,leftMapH);
+      if(districtImg){
+        var sc=Math.min((leftW-16)/districtImg.naturalWidth,(leftMapH-34)/districtImg.naturalHeight);
+        var mw=districtImg.naturalWidth*sc,mh=districtImg.naturalHeight*sc;
+        dg.drawImage(districtImg,(leftW-mw)/2,34+(leftMapH-34-mh)/2,mw,mh);
+      }
+      dg.fillStyle='#0b2a6f'; dg.font='800 15px Inter,"Nirmala UI",Arial'; dg.fillText('District Map',12,22);
+      dg.strokeStyle='#111827'; dg.lineWidth=2; dg.strokeRect(8,30,leftW-16,leftMapH-38);
+
+      var mandalCanvas=document.createElement('canvas');
+      mandalCanvas.width=leftW; mandalCanvas.height=leftMapH;
+      var mg=mandalCanvas.getContext('2d');
+      mg.fillStyle='#fff'; mg.fillRect(0,0,leftW,leftMapH);
+      if(MB.src){
+        var sc2=Math.min((leftW-16)/MB.w,(leftMapH-34)/MB.h);
+        var mw2=MB.w*sc2,mh2=MB.h*sc2;
+        mg.drawImage(MB.src,(leftW-mw2)/2,34+(leftMapH-34-mh2)/2,mw2,mh2);
+      }
+      mg.fillStyle='#0b2a6f'; mg.font='800 15px Inter,"Nirmala UI",Arial'; mg.fillText('Mandal Map',12,22);
+      mg.strokeStyle='#111827'; mg.lineWidth=2; mg.strokeRect(8,30,leftW-16,leftMapH-38);
+
+      g.drawImage(districtCanvas,20,header+16);
+      g.drawImage(mandalCanvas,20,header+leftMapH+32);
+
+      var rx=leftW+gap+20, ry=header+16;
+      g.fillStyle='#fff'; g.fillRect(rx,ry,rightW-40,pacsCanvas.height);
+      g.drawImage(pacsCanvas,rx,ry,rightW-40,pacsCanvas.height);
+      g.strokeStyle='#111827'; g.lineWidth=3; g.strokeRect(rx-2,ry-2,rightW-36,pacsCanvas.height+4);
+
+      g.fillStyle='#0b2a6f'; g.font='800 15px Inter,"Nirmala UI",Arial';
+      g.fillText('PACS Map',rx,header);
+      return cv;
+    });
+  }
+
+  var dl=function(btn,kinds){
+    mbDisclaimer(function(){
+      var src=$m('mbOut'); if(!src||!src.width) return; var nm=(MB.pacs||'PACS').replace(/[^\w ]+/g,'')+' - village map';
+      if(window.fxBusy) fxBusy(btn,40,'Preparing...');
+      var png=function(printCanvas){ return new Promise(function(res,rej){ printCanvas.toBlob(function(bl){ if(!bl){rej(new Error('Could not create PNG'));return;} var u=URL.createObjectURL(bl),a=document.createElement('a'); a.href=u; a.download=nm+' - District Mandal PACS print.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(u);},4000); res(); },'image/png',1); }); };
+      var pdf=function(printCanvas){ return (window.needPdf?needPdf():Promise.reject(new Error('PDF library not available'))).then(function(){
+        var W=printCanvas.width, H=printCanvas.height, land=W>=H, PW=land?842:595, PH=land?595:842, doc=new window.jspdf.jsPDF({unit:'pt',format:'a4',orientation:land?'landscape':'portrait'}), mx=14, top=14, r=Math.min((PW-2*mx)/W,(PH-top-14)/H), w=W*r, h=H*r;
+        doc.addImage(printCanvas.toDataURL('image/jpeg',.95),'JPEG',(PW-w)/2,top+(PH-top-14-h)/2,w,h,undefined,'FAST'); doc.save(nm+' - District Mandal PACS print.pdf'); }); };
+      var chain=mbCompositePrint(src).then(function(printCanvas){
+        var seq=Promise.resolve();
+        if(kinds.indexOf('png')>=0) seq=seq.then(function(){return png(printCanvas);});
+        if(kinds.indexOf('pdf')>=0) seq=seq.then(function(){if(window.fxBusy)fxBusy(btn,80,'Making PDF...');return pdf(printCanvas);});
+        return seq;
+      });
+      chain.then(function(){ if(window.fxDone) fxDone(btn,'Downloaded'+(kinds.length>1?' PNG + PDF':'')); }).catch(function(e){ if(window.fxReset) fxReset(btn); mbMsg(e.message||String(e),true); });
+    });
+  };
+  $m('mbPng').addEventListener('click',function(){ dl(this,['png','pdf']); });
+  $m('mbPngOnly').addEventListener('click',function(){ dl(this,['png']); });
+  $m('mbPdfOnly').addEventListener('click',function(){ dl(this,['pdf']); });
+  $m('mbPrintPreview').addEventListener('click',function(){
+    var src=$m('mbOut'); if(!src||!src.width){ mbMsg('Build the PACS map first.',true); return; }
+    mbCompositePrint(src).then(function(cv){
+      var url=cv.toDataURL('image/png');
+      var w=window.open('','_blank','noopener');
+      if(w){ w.document.write('<html><head><title>PACS Print Preview</title><style>body{margin:0;background:#0f172a;color:#fff;font-family:Inter,Arial,sans-serif}header{padding:10px 14px;background:#0b2a6f}img{display:block;width:100%;height:auto;background:#fff}</style></head><body><header>PACS print preview - District map + Mandal map + PACS map</header><img src="'+url+'"></body></html>'); w.document.close(); }
+      else mbMsg('Allow pop-ups to open the print preview.',true);
+    }).catch(function(e){mbMsg(e.message||String(e),true);});
+  });
+  $m('mbCsv').addEventListener('click',mbCsv);
+  $m('mbCopy').addEventListener('click',function(){
+    var al=MB.alloc, b=this; if(!al||!al.cons.length){ mbMsg('Build the map first.',true); return; }
+    var NL=String.fromCharCode(10), txt=(MB.pacs||'PACS')+' - RSK wise villages'+NL+al.cons.map(function(c){ return c.no+'. '+(c.rsk?c.rsk.replace(/ RSK/gi,'')+' RSK: ':'')+c.parts.map(function(p){ var gp=mbGpName(p.v); return dispName(p.v)+(gp?' ['+gp+']':''); }).join(', '); }).join(NL);
+    var ok=function(){ if(window.fxDone) fxDone(b,'Copied!'); }, fail=function(){ var t=document.createElement('textarea'); t.value=txt; t.style.cssText='position:fixed;left:-999px'; document.body.appendChild(t); t.select(); try{ document.execCommand('copy'); ok(); }catch(e){ mbMsg('Could not copy.',true); } t.remove(); };
+    try{ navigator.clipboard.writeText(txt).then(ok,fail); }catch(e){ fail(); } });
+  mbZoomInit(); MBZ.cv=1; MBZ.out=1;
+  if(MB.key){ $m('mbMap').value=MB.key; mbUI(); }
+}
+var MBZ={cv:1,out:1};
+function mbZoom(id,d){
+  var cv=$m(id==='cv'?'mbCv':'mbOut'), box=$m(id==='cv'?'mbCvBox':'mbOutBox'); if(!cv||!box) return;
+  var old=MBZ[id], z=d===0?1:Math.max(1,Math.min(6,old*(d>0?1.35:1/1.35))); if(Math.abs(z-1)<.05) z=1; MBZ[id]=z;
+  var cx=(box.scrollLeft+box.clientWidth/2)/Math.max(1,box.scrollWidth), cy=(box.scrollTop+box.clientHeight/2)/Math.max(1,box.scrollHeight);
+  box.classList.toggle('zm',z>1); cv.style.width=(z*100)+'%'; cv.style.maxWidth=z>1?'none':'100%'; var lab=$m(id==='cv'?'mbZcv':'mbZout'); if(lab) lab.textContent=Math.round(z*100)+'%';
+  box.scrollLeft=cx*box.scrollWidth-box.clientWidth/2; box.scrollTop=cy*box.scrollHeight-box.clientHeight/2;
+}
+/* hand tool: drag the zoomed map with the mouse to move around (a click without dragging still selects a village) */
+function mbPanInit(box,id){
+  if(!box) return; var st=null;
+  box.addEventListener('pointerdown',function(e){ if(e.pointerType!=='mouse'||e.button!==0||!(MBZ[id]>1)) return; st={x:e.clientX,y:e.clientY,sl:box.scrollLeft,stp:box.scrollTop,moved:false}; st.pid=e.pointerId; });
+  window.addEventListener('pointermove',function(e){ if(!st) return; var dx=e.clientX-st.x, dy=e.clientY-st.y; if(!st.moved&&Math.abs(dx)+Math.abs(dy)<5) return; st.moved=true; box.classList.add('drag'); try{ box.setPointerCapture(st.pid); }catch(x){} box.scrollLeft=st.sl-dx; box.scrollTop=st.stp-dy; e.preventDefault(); },{passive:false});
+  window.addEventListener('pointerup',function(){ if(!st) return; var m=st.moved; st=null; box.classList.remove('drag'); if(m){ MB.dragged=true; setTimeout(function(){ MB.dragged=false; },60); } });
+}
+function mbZoomInit(){
+  mbPanInit($m('mbCvBox'),'cv'); mbPanInit($m('mbOutBox'),'out');
+  Array.prototype.forEach.call(document.querySelectorAll('[data-z]'),function(b){ b.addEventListener('click',function(){ var p=b.dataset.z.split(':'); mbZoom(p[0],+p[1]); }); });
+  [['mbCvBox','cv'],['mbOutBox','out']].forEach(function(a){ var bx=$m(a[0]); if(bx) bx.addEventListener('wheel',function(e){ if(!e.ctrlKey) return; e.preventDefault(); mbZoom(a[1],e.deltaY<0?1:-1); },{passive:false}); });
+}
+function mbUI(){ $m('mbSteps').style.display=''; mbLabUI(); mbPacsUI(); mbVilUI(); mbDraw(); }
+
+/* ---------------- open a map ---------------- */
+function mbOpen(key,name){
+  $m('mbOpen').disabled=true; mbMsg('Opening the map...');
+  loadMap(key).then(function(u){
+    var im=new Image(); im.onload=function(){
+      if(key!==MB.key){ mbZoom('cv',0); mbZoom('out',0); ['mbCvBox','mbOutBox'].forEach(function(id){ var box=$m(id); if(box){ box.scrollLeft=0; box.scrollTop=0; } }); }
+      var sc=Math.min(1,1600/im.naturalWidth); MB.key=key; MB.name=name; MB.img=im; MB.w=Math.round(im.naturalWidth*sc); MB.h=Math.round(im.naturalHeight*sc);
+      var c=document.createElement('canvas'); c.width=MB.w; c.height=MB.h; var g=c.getContext('2d'); g.drawImage(im,0,0,MB.w,MB.h); MB.px=g.getImageData(0,0,MB.w,MB.h); MB.src=c;
+      MB.labels=[]; MB.ids=null; MB.vbAuto=false; MB.sel={}; MB.nums={}; MB.fix=null; MB.voters={}; MB.pacs='';
+      MB.drawn={}; google.script.run.withSuccessHandler(function(dj){ try{ MB.drawn=dj?JSON.parse(dj):{}; }catch(e){ MB.drawn={}; } }).getMapIndex(key+' draw');
+      google.script.run.withSuccessHandler(function(js){
+        try{ var o=js?JSON.parse(js):null; if(!(o&&o.labels&&o.labels.length)&&window.VB_LABELS&&VB_LABELS[key]){ o=VB_LABELS[key]; MB.vbAuto=true; } if(o&&o.labels){ var rx=MB.w/(o.w||MB.w), ry=MB.h/(o.h||MB.h); MB.labels=o.labels.map(function(l){ return {lg:l.lg,name:l.name,x:Math.round(l.x*rx),y:Math.round(l.y*ry),w:Math.round(l.w*rx),h:Math.round(l.h*ry),sx:l.sx!=null?Math.round(l.sx*rx):null,sy:l.sy!=null?Math.round(l.sy*ry):null}; }); } }catch(e){}
+        google.script.run.withSuccessHandler(function(r){
+          MB.pacsData={}; (r||[]).forEach(function(x){ try{ MB.pacsData[x.pacs]=JSON.parse(x.data); }catch(e){} });
+          if(!MB.pacsList){ google.script.run.withSuccessHandler(function(l){ MB.pacsList=l; mbReady(); }).withFailureHandler(function(){ MB.pacsList=[]; mbReady(); }).mbPacsList(); } else mbReady();
+        }).listPacsVillages(key);
+      }).withFailureHandler(function(){ mbReady(); }).getMapIndex(key);
+    }; im.src=u;
+  }).catch(function(e){ mbMsg('Could not open the map: '+(e.message||e),true); $m('mbOpen').disabled=false; });
+}
+function mbReady(){ mbRskLoad(MB.key,function(){ mbRskUI(); mbVilUI(); mbLive(); }); MB_TEL={}; google.script.run.withSuccessHandler(function(js){ try{ MB_TEL=js?JSON.parse(js):{}; }catch(e){} mbVilUI(); mbLive(); }).getTelugu(MB.key); $m('mbOpen').disabled=false; mbSegment(); mbUI(); mbMsg(MB.vbAuto&&MB.labels.length?'Survey of India map: all '+MB.labels.length+' villages are already known - no detection needed. Tick the PACS villages below.':MB.labels.length?MB.labels.length+' village labels loaded.':'No village list yet - press "Detect villages (AI)" or add them by click.'); }
+
+/* ---------------- village regions: flood fill from every label ---------------- */
+function mbSegment(){ MB.labels=MB.labels.filter(function(l){ return !l.virt; }); mbSegment0(); mbVirt(); }
+function mbSegment0(){
+  /* marker watershed: smooth the map (kills hatch/gradient texture), find boundaries as colour edges, grow every village label from its own seeds,
+     the lowest edges are crossed first, so each region stops at the boundary line shared with the next village; a colour gate then cuts off river / white / other mandals */
+  var W=MB.w,H=MB.h,n=W*H,d=MB.px.data,i,x,y,k,T=MB.tol||45;
+  var Y=new Float32Array(n),Cb=new Float32Array(n),Cr=new Float32Array(n),RY=new Uint8Array(n);
+  for(i=0;i<n;i++){ var r=d[i*4],g=d[i*4+1],b=d[i*4+2]; Y[i]=.299*r+.587*g+.114*b; Cb[i]=128-.168736*r-.331264*g+.5*b; Cr[i]=128+.5*r-.418688*g-.081312*b; RY[i]=Y[i]; }
+  function blur(a,R){   // separable box blur
+    var t=new Float32Array(n),o=new Float32Array(n),s,cnt=2*R+1,xx,yy;
+    for(yy=0;yy<H;yy++){ s=0; for(xx=-R;xx<=R;xx++) s+=a[yy*W+Math.min(W-1,Math.max(0,xx))]; for(xx=0;xx<W;xx++){ t[yy*W+xx]=s/cnt; s+=a[yy*W+Math.min(W-1,xx+R+1)]-a[yy*W+Math.max(0,xx-R)]; } }
+    for(xx=0;xx<W;xx++){ s=0; for(yy=-R;yy<=R;yy++) s+=t[Math.min(H-1,Math.max(0,yy))*W+xx]; for(yy=0;yy<H;yy++){ o[yy*W+xx]=s/cnt; s+=t[Math.min(H-1,yy+R+1)*W+xx]-t[Math.max(0,yy-R)*W+xx]; } }
+    return o; }
+  var sY=blur(Y,2),sB=blur(Cb,2),sR=blur(Cr,2),G=new Uint8Array(n);
+  for(y=1;y<H-1;y++) for(x=1;x<W-1;x++){ i=y*W+x;
+    var gy=Math.abs(sY[i+1]-sY[i-1])+Math.abs(sY[i+W]-sY[i-W]), gb=Math.abs(sB[i+1]-sB[i-1])+Math.abs(sB[i+W]-sB[i-W]), gr=Math.abs(sR[i+1]-sR[i-1])+Math.abs(sR[i+W]-sR[i-W]);
+    var v=(gy+2.5*(gb+gr))*3; G[i]=v>255?255:v; }
+  var bigY=blur(Y,6); for(i=0;i<n;i++) if(RY[i]<170&&RY[i]<bigY[i]-28) G[i]=255;   // thin dark lines and letters are walls (crossed last); a dark village is not a wall
+  var ids=new Uint16Array(n), BG=65535, qd=new Uint8Array(n);
+  // background marker: big near-white areas (outside the mandal, margins, legend boxes)
+  var wh=new Uint8Array(n); for(i=0;i<n;i++) if(RY[i]>=244&&Math.abs(Cb[i]-128)<5&&Math.abs(Cr[i]-128)<5) wh[i]=1;
+  var cs=new Uint8Array(n); for(i=0;i<n;i++){ if(!wh[i]||cs[i]) continue; var comp=[i],ct=0; cs[i]=1; while(ct<comp.length){ var p=comp[ct++], px=p%W, nn=[px>0?p-1:-1,px<W-1?p+1:-1,p>=W?p-W:-1,p<n-W?p+W:-1]; for(var t=0;t<4;t++){ var m=nn[t]; if(m>=0&&wh[m]&&!cs[m]){ cs[m]=1; comp.push(m); } } }
+    if(comp.length>4000) for(var u=0;u<comp.length;u++) ids[comp[u]]=BG; }
+  // seeds of every label: lowest-edge points just around the label text (or the user's click), all of one colour
+  var seedCol=[]; var bk=[]; for(i=0;i<256;i++) bk.push([]);
+  function put(p,lv,id){ if(ids[p]) return; ids[p]=id; bk[lv].push(p); }
+  MB.labels.forEach(function(lb,kk){
+    var cx=lb.x+(lb.w>>1), cy=lb.y+(lb.h>>1); lb.cx=cx; lb.cy=cy; var id=kk+1, cand=[];
+    if(lb.sx!=null){ for(var yy=lb.sy-10;yy<=lb.sy+10;yy+=2) for(var xx=lb.sx-10;xx<=lb.sx+10;xx+=2){ if(xx<3||yy<3||xx>=W-3||yy>=H-3) continue; var j3=yy*W+xx; if(ids[j3]===BG||G[j3]>=255) continue; cand.push([xx,yy,G[j3]+Math.sqrt((xx-lb.sx)*(xx-lb.sx)+(yy-lb.sy)*(yy-lb.sy))*6]); } if(!cand.length) cand.push([lb.sx,lb.sy,0]); }   // the user's click: the colour most of the area around it has
+    else { var hw=Math.min(lb.w/2,45), hh=Math.min(lb.h/2+3,14);   // pixels inside the label box that are not letters: that is the village colour
+      for(var yy=Math.round(cy-hh);yy<=cy+hh;yy+=2) for(var xx=Math.round(cx-hw);xx<=cx+hw;xx+=2){ if(xx<3||yy<3||xx>=W-3||yy>=H-3) continue; var j2=yy*W+xx; if(ids[j2]===BG||G[j2]>=255) continue; cand.push([xx,yy,G[j2]+G[j2+1]+G[j2-1]+G[j2+W]+G[j2-W]+Math.sqrt((xx-cx)*(xx-cx)+(yy-cy)*(yy-cy))*4]); }
+      if(cand.length<4) for(var a=0;a<28;a++){ var ang=a/28*6.2832, ex=lb.w/2+5+(a%2)*4, ey=lb.h/2+5+(a%2)*4, sx=Math.round(cx+Math.cos(ang)*ex), sy=Math.round(cy+Math.sin(ang)*ey);
+        if(sx<3||sy<3||sx>=W-3||sy>=H-3) continue; var j=sy*W+sx; if(ids[j]===BG||G[j]>=255) continue; var ge=G[j]+G[j+1]+G[j-1]+G[j+W]+G[j-W]; cand.push([sx,sy,ge]); } }
+    cand.sort(function(p,q){return p[2]-q[2];}); if(cand.length>8) cand=mbMajority(cand,sY,sB,sR,W); cand=cand.slice(0,8);
+    if(cand.length>2){ var my=[],mb=[],mr=[]; cand.forEach(function(c){ var j=c[1]*W+c[0]; my.push(sY[j]); mb.push(sB[j]); mr.push(sR[j]); });
+      var f=function(a){ a=a.slice().sort(function(p,q){return p-q;}); return a[a.length>>1]; }, qy=f(my),qb=f(mb),qr=f(mr);
+      var keep=cand.filter(function(c){ var j=c[1]*W+c[0]; return Math.abs(sY[j]-qy)<30&&Math.abs(sB[j]-qb)<12&&Math.abs(sR[j]-qr)<12; }); if(keep.length) cand=keep; }
+    if(!cand.length&&cx>3&&cy>3&&cx<W-3&&cy<H-3) cand=[[cx,cy,0]];
+    var sy0=0,sb0=0,sr0=0; cand.forEach(function(c){ var j=c[1]*W+c[0]; sy0+=sY[j]; sb0+=sB[j]; sr0+=sR[j]; for(var dy=-1;dy<=1;dy++) for(var dx=-1;dx<=1;dx++) put(j+dy*W+dx,0,id); });
+    var cn=Math.max(1,cand.length); seedCol[kk]=[sy0/cn,sb0/cn,sr0/cn]; lb.seeds=cand.length; lb.sp=cand.map(function(c){return c[0]+':'+c[1];}).join(',');
+  });
+  // flood: lowest edge first
+  var lv=0, nb=[-1,1,-W,W];
+  while(lv<256){ var q=bk[lv]; if(!q.length){ lv++; continue; } var p=q.pop(), id=ids[p], px=p%W;
+    for(var t=0;t<4;t++){ if(t===0&&px===0) continue; if(t===1&&px===W-1) continue; var m=p+nb[t]; if(m<0||m>=n||ids[m]) continue; ids[m]=id; var l2=G[m]>lv?G[m]:lv; bk[l2].push(m); } }
+  // colour gate: a pixel must still look like its village (cuts river, white, neighbouring mandals); dark text/lines stay
+  var area=new Float64Array(MB.labels.length+1),ax=new Float64Array(MB.labels.length+1),ay=new Float64Array(MB.labels.length+1);
+  for(i=0;i<n;i++){ var id=ids[i]; if(!id) continue; if(id===BG){ ids[i]=0; continue; } var sc=seedCol[id-1]; if(!sc){ ids[i]=0; continue; }
+    if(sY[i]>248&&Math.abs(sB[i]-128)<4&&Math.abs(sR[i]-128)<4){ ids[i]=0; continue; }   // paper white is never a village
+    var dy=sY[i]-sc[0], db=sB[i]-sc[1], dr=sR[i]-sc[2]; if(Math.sqrt(dy*dy*.5+db*db*6+dr*dr*6)>(MB.labels[id-1].sx!=null?T*1.5:T)) ids[i]=0; }
+  // lines and letters that were cut: give them to the region next to them
+  for(var pass=0;pass<4;pass++){ var add=[]; for(i=W;i<n-W;i++){ if(ids[i]||RY[i]>=150) continue; var a2=ids[i-1]||ids[i+1]||ids[i-W]||ids[i+W]; if(a2) add.push(i,a2); } for(var u=0;u<add.length;u+=2) ids[add[u]]=add[u+1]; }
+  // text holes: a small pocket with no region that is enclosed by a village (letters, label boxes, dots) belongs to that village, so names stay visible
+  var sz=new Uint8Array(n);
+  for(i=0;i<n;i++){ if(ids[i]||sz[i]) continue; var zp=[i],zt=0,ztouch=false,zc={}; sz[i]=1;
+    while(zt<zp.length){ var p3=zp[zt++], x3=p3%W, y3=(p3-x3)/W; if(x3===0||y3===0||x3===W-1||y3===H-1) ztouch=true; if(zp.length>7000){ ztouch=true; }
+      var nb3=[x3>0?p3-1:-1,x3<W-1?p3+1:-1,y3>0?p3-W:-1,y3<H-1?p3+W:-1];
+      for(var t3=0;t3<4;t3++){ var m3=nb3[t3]; if(m3<0) continue; if(ids[m3]) zc[ids[m3]]=(zc[ids[m3]]||0)+1; else if(!sz[m3]){ sz[m3]=1; zp.push(m3); } }
+      if(ztouch&&zp.length>7000) break; }
+    if(!ztouch){ var bid=0,bc=0; for(var kz in zc) if(zc[kz]>bc){ bc=zc[kz]; bid=+kz; } if(bid) for(var u3=0;u3<zp.length;u3++) ids[zp[u3]]=bid; } }
+  // opening by region: thin spikes that run along a boundary line (narrower than ~7 px) are cut off, the real shape is restored
+  var e0=ids, e1=new Uint16Array(n), e2, st2;
+  for(st2=0;st2<3;st2++){ e1=new Uint16Array(n); for(y=1;y<H-1;y++) for(x=1;x<W-1;x++){ i=y*W+x; var c0=e0[i]; if(c0&&e0[i-1]===c0&&e0[i+1]===c0&&e0[i-W]===c0&&e0[i+W]===c0) e1[i]=c0; } e0=e1; }
+  for(st2=0;st2<3;st2++){ var e3=new Uint16Array(e0); for(y=1;y<H-1;y++) for(x=1;x<W-1;x++){ i=y*W+x; if(e0[i]) continue; var c1=e0[i-1]||e0[i+1]||e0[i-W]||e0[i+W]; if(c1&&ids[i]===c1) e3[i]=c1; } e0=e3; }
+  ids=e0;
+  // drop stray specks: a region piece smaller than 250 px is not a village area
+  var pieces={}, sv=new Uint8Array(n); for(i=0;i<n;i++){ var cid=ids[i]; if(!cid||sv[i]) continue; var cp=[i],ct2=0; sv[i]=1; while(ct2<cp.length){ var p2=cp[ct2++], px2=p2%W, nn2=[px2>0?p2-1:-1,px2<W-1?p2+1:-1,p2>=W?p2-W:-1,p2<n-W?p2+W:-1]; for(var t2=0;t2<4;t2++){ var m2=nn2[t2]; if(m2>=0&&ids[m2]===cid&&!sv[m2]){ sv[m2]=1; cp.push(m2); } } }
+    if(cp.length<250){ for(var u2=0;u2<cp.length;u2++) ids[cp[u2]]=0; } else if(MB.vbAuto){ (pieces[cid]=pieces[cid]||[]).push(cp); } }
+  // Survey of India maps: a village is one connected area - thin leaks along the borders are dropped (only the biggest piece stays)
+  Object.keys(pieces).forEach(function(k){ var ps=pieces[k]; if(ps.length<2) return; var big=0; ps.forEach(function(p,ix){ if(p.length>ps[big].length) big=ix; }); ps.forEach(function(p,ix){ if(ix!==big&&p.length<ps[big].length*.6) for(var u3=0;u3<p.length;u3++) ids[p[u3]]=0; }); });
+  var cntA=new Float64Array(MB.labels.length+1); for(i=0;i<n;i++) cntA[ids[i]]++; for(i=0;i<n;i++){ var q3=ids[i]; if(q3&&cntA[q3]>n*((MB.vbAuto||MB.labels[q3-1].sx!=null||/\((NP|M|M Corp\.?)[ .)]/.test(MB.labels[q3-1].name))?.7:.22)) ids[i]=0; }   // a 'village' covering a fifth of the picture is a leak (Survey of India maps: labels are exact, so a big town such as Allur NP is kept)
+  MB.ids=ids;
+  for(i=0;i<n;i++){ var id2=ids[i]; if(id2){ area[id2]++; ax[id2]+=i%W; ay[id2]+=(i/W)|0; } }
+  MB.labels.forEach(function(lb,kk){ var c=area[kk+1]; lb.area=c; lb.rcx=c?Math.round(ax[kk+1]/c):lb.cx; lb.rcy=c?Math.round(ay[kk+1]/c):lb.cy; });
+}
+
+/* ---------------- villages: detect, edit, save ---------------- */
+function mbDetect(){
+  /* the map is read in overlapping parts, each enlarged: small village names are found much better than from the whole picture */
+  var W=MB.w,H=MB.h,cols=W>=H?3:2,rows=W>=H?2:3,cw=W/cols,ch=H/rows,pad=.16,tiles=[],r,c;
+  for(r=0;r<rows;r++) for(c=0;c<cols;c++) tiles.push([Math.max(0,Math.round(c*cw-pad*cw)),Math.max(0,Math.round(r*ch-pad*ch)),Math.min(W,Math.round((c+1)*cw+pad*cw)),Math.min(H,Math.round((r+1)*ch+pad*ch))]);
+  var found=[],i=0,failed=0,firstErr='',model='';
+  $m('mbDet').disabled=true; mbProgress(6,'Preparing the map parts...');
+  function add(L){ var nn=mbNorm(L.name); for(var k=0;k<found.length;k++){ var E=found[k]; var d=Math.hypot((E.x+E.w/2)-(L.x+L.w/2),(E.y+E.h/2)-(L.y+L.h/2)); if((mbNorm(E.name)===nn&&d<110)||d<14) return; } found.push(L); }
+  function done(){
+    $m('mbDet').disabled=false;
+    if(!found.length){ mbDone(firstErr||'No village names were found.',true); return; }
+    MB.labels=found.map(function(l){return {name:l.name,x:l.x,y:l.y,w:l.w,h:l.h,sx:null,sy:null};}); mbProgress(92,'Finding the village areas on the map...');
+    setTimeout(function(){ mbSegment(); mbUI(); var wk=mbWeak().length; mbDone('Completed: '+MB.labels.length+' village labels found'+(failed?' ('+failed+' part(s) failed: '+firstErr+')':'')+(wk?'. '+wk+' need a quick fix (yellow box below).':'.')+' Check the names, then press Save list.',false); },40);
+  }
+  function next(){
+    if(i>=tiles.length){ done(); return; }
+    var t=tiles[i], tw=t[2]-t[0], th=t[3]-t[1], sc=Math.min(2.5,1400/tw), cv=document.createElement('canvas'); cv.width=Math.round(tw*sc); cv.height=Math.round(th*sc);
+    var g=cv.getContext('2d'); g.imageSmoothingQuality='high'; g.drawImage(MB.src,t[0],t[1],tw,th,0,0,cv.width,cv.height);
+    mbProgress(10+80*i/tiles.length,'Reading the map with AI - part '+(i+1)+' of '+tiles.length+' ... ('+found.length+' names so far)');
+    var b64=cv.toDataURL('image/jpeg',.88).split(',')[1];
+    google.script.run.withSuccessHandler(function(r){ model=r.model||model; (r.labels||[]).forEach(function(l){ add({name:l.name,x:Math.round(t[0]+l.x/sc),y:Math.round(t[1]+l.y/sc),w:Math.round(l.w/sc),h:Math.round(l.h/sc)}); }); i++; next(); })
+      .withFailureHandler(function(e){ failed++; if(!firstErr) firstErr=(e&&e.message)||String(e); if(/key|Gemini|GEMINI/i.test(firstErr)&&!found.length){ $m('mbDet').disabled=false; mbDone(firstErr,true); return; } i++; next(); }).detectVillagesImg(b64,cv.width,cv.height);
+  }
+  next();
+}
+function mbLabUI(){
+  var box=$m('mbLabs'); box.innerHTML=MB.labels.map(function(l,k){ if(l.virt) return ''; var weak=(l.area||0)<300; return '<div class="mb-lab'+(weak?' warn':'')+'"><input type="checkbox" data-c="'+k+'" title="Show only this village on the map"'+(MB.sel[mbGroup(l.name)]?' checked':'')+'><b>'+(k+1)+'</b><input type="text" data-k="'+k+'" value="'+esc(l.name)+'"><button data-p="'+k+'" title="Click inside the village area on the map to fix its region">&#128205;</button><button data-d="'+k+'" title="Delete">&#10006;</button></div>'; }).join('')||'<div class="sub" style="padding:8px">No villages yet.</div>';
+  mbWeakUI(); var v=Object.keys(mbVillages()).length; $m('mbVc').textContent=MB.labels.length+' labels = '+v+' villages. Yellow = region not found well: press &#128205; then click inside that village on the map.'.replace('&#128205;','the pin');
+  Array.prototype.forEach.call(box.querySelectorAll('input[data-c]'),function(el){ el.addEventListener('change',function(){ var gname=mbGroup(MB.labels[+el.dataset.c].name); if(el.checked) MB.sel[gname]=true; else delete MB.sel[gname]; mbLabUI(); mbVilUI(); mbDraw(); }); });
+  Array.prototype.forEach.call(box.querySelectorAll('input[data-k]'),function(el){ el.addEventListener('change',function(){ MB.labels[+el.dataset.k].name=el.value.trim(); mbVilUI(); }); });
+  Array.prototype.forEach.call(box.querySelectorAll('button[data-d]'),function(b){ b.addEventListener('click',function(){ MB.labels.splice(+b.dataset.d,1); mbSegment(); mbUI(); }); });
+  Array.prototype.forEach.call(box.querySelectorAll('button[data-p]'),function(b){ b.addEventListener('click',function(){ MB.mode='seed'; MB.modeK=+b.dataset.p; mbMsg('Click inside the area of "'+MB.labels[MB.modeK].name+'" on the map.'); }); });
+}
+/* ---------------- villages merged into a town (no boundary of their own) ---------------- */
+function mbSelOf(k){   // the ticked villages that own region k: the village itself and the villages merged into it (they have no area of their own)
+  var l=MB.labels[k], r=[], g=mbGroup(l.name); if(!l.virt&&mbOn(g)) r.push(g); if(l.virt&&l.alias==null&&mbOn(g)) r.push(g);
+  if(!l.virt) MB.labels.forEach(function(v){ var vg=mbGroup(v.name); if(v.virt&&v.alias===k&&mbOn(vg)) r.push(vg); }); return r; }
+function mbVirtOf(n){ for(var k=0;k<MB.labels.length;k++){ var l=MB.labels[k]; if(l.virt&&l.name===n) return l; } return null; }
+function mbVirtTag(n){ var l=mbVirtOf(n); if(!l) return ''; var h=MB.labels[l.host], d=(MB.drawn||{})[n];
+  return '<span class="gp-tag" style="background:#fde68a" title="This village has no boundary of its own: it is inside '+esc(h?h.name:'the town')+'">'+(d&&d.poly?'drawn area':l.gpv?'GP - part of '+esc(l.gpv):'inside '+esc(h?h.name.replace(/\s*\(.*$/,''):'town'))+'</span> <button type="button" class="mb-btn s" data-draw="'+esc(n)+'" title="Draw the approximate boundary of this village on the map" style="padding:1px 6px">&#9998;</button>'; }
+function mbVirt(){
+  /* villages that LGD lists but the survey map has merged into a town / corporation: they point at the area of that town (alias);
+     when the user has drawn an approximate boundary, that part of the town is cut out as its own village area */
+  var M=(window.VB_MERGED&&VB_MERGED[MB.key])||{}, W=MB.w, H=MB.h, ids=MB.ids; if(!ids) return; var drawn=MB.drawn||{};
+  Object.keys(M).forEach(function(host){ var hi=-1; MB.labels.forEach(function(l,k){ if(!l.virt&&l.name===host) hi=k; }); if(hi<0) return;
+    M[host].forEach(function(nm){ if(MB.labels.some(function(l){ return !l.virt&&mbGroup(l.name)===nm; })) return;
+      var h=MB.labels[hi], L={name:nm,virt:1,host:hi,alias:hi,x:h.x,y:h.y,w:h.w,h:h.h,cx:h.cx,cy:h.cy,rcx:h.rcx,rcy:h.rcy,area:h.area,sx:null,sy:null}, d=drawn[nm];
+      if(d&&d.poly&&d.poly.length>2){
+        var cv=document.createElement('canvas'); cv.width=W; cv.height=H; var g=cv.getContext('2d'); g.fillStyle='#000'; g.beginPath(); d.poly.forEach(function(p,i){ if(i) g.lineTo(p[0]*W,p[1]*H); else g.moveTo(p[0]*W,p[1]*H); }); g.closePath(); g.fill();
+        var px=g.getImageData(0,0,W,H).data, nid=MB.labels.length+1, a=0, sx=0, sy=0, hid=hi+1;
+        for(var i=0;i<W*H;i++){ if(px[i*4+3]>127&&ids[i]===hid){ ids[i]=nid; a++; sx+=i%W; sy+=(i/W)|0; } }
+        if(a>0){ L.alias=null; L.area=a; L.rcx=Math.round(sx/a); L.rcy=Math.round(sy/a); L.cx=L.rcx; L.cy=L.rcy; } }
+      MB.labels.push(L); }); });
+  // a Gram Panchayat that has no village of its own name (Kalivelapalem GP = a part of Kakupalle-I village): listed as a selectable name that points at its village area
+  var GD=window.GP_DATA&&GP_DATA[String(MB.key).replace(/ vb$/,' gp')];
+  if(GD) GD.gps.forEach(function(gp){ if(gp.u) return; var nm=gp.n, has=false; MB.labels.forEach(function(l){ if(l.virt&&l.gpv) return; var a1=mbKey(mbGroup(l.name)), b1=mbKey(nm); if(a1===b1||(b1.length>5&&mbLev(a1,b1)<=2)) has=true; }); if(has) return;
+    var ac=(gp.pc||[]).concat(gp.ac||[]), hi=-1; for(var q=0;q<ac.length&&hi<0;q++) MB.labels.forEach(function(l,k){ if(hi<0&&!l.virt&&l.lg&&String(l.lg)===String(ac[q])) hi=k; }); if(hi<0) return;
+    var h=MB.labels[hi], L={name:nm,virt:1,gpv:h.name,host:hi,alias:hi,x:h.x,y:h.y,w:h.w,h:h.h,cx:h.cx,cy:h.cy,rcx:h.rcx,rcy:h.rcy,area:h.area,sx:null,sy:null}, d=drawn[nm];
+    if(d&&d.poly&&d.poly.length>2){ var cv=document.createElement('canvas'); cv.width=W; cv.height=H; var g=cv.getContext('2d'); g.fillStyle='#000'; g.beginPath(); d.poly.forEach(function(p,i){ if(i) g.lineTo(p[0]*W,p[1]*H); else g.moveTo(p[0]*W,p[1]*H); }); g.closePath(); g.fill();
+      var px=g.getImageData(0,0,W,H).data, nid=MB.labels.length+1, a=0, sx=0, sy=0, hid=hi+1; for(var i=0;i<W*H;i++){ if(px[i*4+3]>127&&ids[i]===hid){ ids[i]=nid; a++; sx+=i%W; sy+=(i/W)|0; } }
+      if(a>0){ L.alias=null; L.area=a; L.rcx=Math.round(sx/a); L.rcy=Math.round(sy/a); L.cx=L.rcx; L.cy=L.rcy; } }
+    MB.labels.push(L); });
+  var hc=new Float64Array(MB.labels.length+1); for(var i2=0;i2<ids.length;i2++) hc[ids[i2]]++; MB.labels.forEach(function(l,k){ if(!l.virt&&hc[k+1]!=null) l.area=hc[k+1]; });
+  MB.labels.forEach(function(l){ if(l.virt&&l.alias!=null) l.area=MB.labels[l.alias].area; });
+}
+function mbDrawBar(on){ var b=$m('mbDrawBar'); if(!b){ b=document.createElement('div'); b.id='mbDrawBar'; b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:99998;background:#fff7ed;border:1px solid #f97316;border-radius:12px;padding:9px 14px;box-shadow:0 6px 24px rgba(0,0,0,.3);font:13px Inter,sans-serif;max-width:94vw';
+    b.innerHTML='<b id="mbDrawTx"></b><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="mb-btn s" id="mbDrawUndo">Undo point</button><button class="mb-btn g" id="mbDrawOk">Finish</button><button class="mb-btn s" id="mbDrawClear" title="Remove the drawn boundary of this village">Remove drawn area</button><button class="mb-btn s" id="mbDrawNo">Cancel</button></div>'; document.body.appendChild(b);
+    $m('mbDrawUndo').addEventListener('click',function(){ if(MB.dpoly){ MB.dpoly.pts.pop(); mbDraw(); } });
+    $m('mbDrawNo').addEventListener('click',function(){ mbDrawEnd(); });
+    $m('mbDrawClear').addEventListener('click',function(){ var n=MB.dpoly&&MB.dpoly.name; if(n&&MB.drawn) delete MB.drawn[n]; mbDrawEnd(true); });
+    $m('mbDrawOk').addEventListener('click',function(){ var d=MB.dpoly; if(!d||d.pts.length<3){ mbMsg('Click at least 3 corners on the map.',true); return; } MB.drawn=MB.drawn||{}; MB.drawn[d.name]={poly:d.pts.map(function(p){ return [Math.round(p[0]*10000)/10000,Math.round(p[1]*10000)/10000]; })}; mbDrawEnd(true); }); }
+  b.style.display=on?'':'none'; }
+function mbDrawStart(name){
+  var l=mbVirtOf(name); if(!l){ return; } MB.mode='draw'; MB.dpoly={name:name,pts:[]};
+  mbDrawBar(true); $m('mbDrawTx').textContent='Draw the approximate boundary of "'+name+'": click its corners on the map (inside '+(MB.labels[l.host]||{name:''}).name+'), then press Finish.';
+  try{ $m('mbCvBox').scrollIntoView({behavior:'smooth',block:'start'}); }catch(e){} mbDraw();
+}
+function mbDrawEnd(apply){
+  MB.mode=''; MB.dpoly=null; mbDrawBar(false);
+  if(apply){ mbProgress(45,'Calculating regions...'); setTimeout(function(){ mbSegment(); mbUI(); mbVilUI(); mbLive();
+      google.script.run.withSuccessHandler(function(){ mbDone('Completed: drawn boundary saved (approximate - not an official boundary).'); }).withFailureHandler(function(e){ mbDone(e.message,true); }).saveMapIndex(MB.key+' draw',JSON.stringify(MB.drawn||{})); },40); }
+  else mbDraw();
+}
+function mbDrawPrev(){
+  var d=MB.dpoly; if(MB.mode!=='draw'||!d) return; var c=$m('mbCv'); if(!c) return; var g=c.getContext('2d'), P=d.pts.map(function(p){ return [p[0]*MB.w,p[1]*MB.h]; });
+  g.save(); g.lineWidth=3; g.strokeStyle='#ea580c'; g.fillStyle='rgba(249,115,22,.25)'; g.beginPath(); P.forEach(function(p,i){ if(i) g.lineTo(p[0],p[1]); else g.moveTo(p[0],p[1]); }); if(P.length>2) g.closePath(); g.fill(); g.stroke();
+  g.fillStyle='#fff'; g.strokeStyle='#ea580c'; P.forEach(function(p){ g.beginPath(); g.arc(p[0],p[1],5,0,6.2832); g.fill(); g.stroke(); }); g.restore();
+}
+function mbWeak(){ var o=[]; MB.labels.forEach(function(l,k){ if(!l.virt&&(l.area||0)<300) o.push(k); }); return o; }
+function mbWeakUI(){
+  var w=mbWeak(), b=$m('mbWeak'); if(!b) return; if(!w.length){ b.style.display='none'; return; }
+  b.style.display=''; b.innerHTML='<b>'+w.length+' village'+(w.length>1?'s':'')+' need a quick fix</b> ('+w.slice(0,6).map(function(k){return esc(MB.labels[k].name);}).join(', ')+(w.length>6?' ...':'')+'). <button class="mb-btn" id="mbWeakGo" style="margin-top:6px">&#128205; Fix them all in one go</button>';
+  $m('mbWeakGo').addEventListener('click',function(){ MB.fix={q:mbWeak(),i:0,seeds:{}}; mbFixShow(); });
+}
+function mbFixShow(){
+  var f=MB.fix; if(!f) return; var bar=$m('mbFixBar'); var first=bar.style.display==='none'; bar.style.display=''; if(first){ try{ $m('mbRight').scrollIntoView({behavior:'smooth',block:'start'}); }catch(e){} }
+  if(f.i>=f.q.length){ mbFixApply(); return; }
+  if(f.kind==='list'){ $m('mbFixTx').textContent='Click where "'+f.q[f.i]+'" is printed on the map ('+(f.i+1)+' of '+f.q.length+')'; MB.mode='fix'; mbDraw(); return; }
+  $m('mbFixTx').textContent='Click inside the area of "'+MB.labels[f.q[f.i]].name+'" on the map ('+(f.i+1)+' of '+f.q.length+')'; mbMsg('Fixing weak villages: use the orange bar above the map - click inside the village shown with the red ring.');
+  MB.mode='fix'; mbDraw();
+  try{ var l=MB.labels[f.q[f.i]], box=$m('mbCvBox'), c=$m('mbCv'), r=c.getBoundingClientRect(); box.scrollTop=Math.max(0,l.cy*r.height/c.height-box.clientHeight/2); box.scrollLeft=Math.max(0,l.cx*r.width/c.width-box.clientWidth/2); }catch(e){}
+}
+function mbFixNext(){ var f=MB.fix; if(!f) return; f.i++; mbFixShow(); }
+function mbFixApply(){
+  var f=MB.fix; if(!f) return; MB.fix=null; MB.mode=''; $m('mbFixBar').style.display='none';
+  if(f.kind==='list'){ if(!f.added){ mbDraw(); return; } mbProgress(45,'Calculating regions...'); setTimeout(function(){ mbSegment(); mbUI(); mbDone('Completed: '+f.added+' villages added.'); mbSaveIdx(true); },40); return; }
+  var cnt=0; Object.keys(f.seeds).forEach(function(k){ var p=f.seeds[k]; MB.labels[+k].sx=p[0]; MB.labels[+k].sy=p[1]; cnt++; });
+  if(!cnt){ mbDraw(); return; }
+  mbProgress(45,'Calculating regions with your clicks...'); setTimeout(function(){ mbSegment(); mbUI(); var left=mbWeak().length; mbDone('Completed: regions updated'+(left?' - '+left+' still weak (press the yellow button again).':' - all villages found.')); mbSaveIdx(true); },40);
+}
+function mbSaveIdx(quiet){
+  if(quiet!==true) mbProgress(50,'Saving...'); var o={v:1,w:MB.w,h:MB.h,labels:MB.labels.filter(function(l){return !l.virt;}).map(function(l){return {name:l.name,x:l.x,y:l.y,w:l.w,h:l.h,sx:l.sx,sy:l.sy};})};
+  google.script.run.withSuccessHandler(function(){ mbDone(quiet===true?'Completed: regions updated and saved for this map.':'Completed: village list saved for this map.'); }).withFailureHandler(function(e){ mbMsg(e.message,true); }).saveMapIndex(MB.key,JSON.stringify(o));
+}
+function mbClick(e){
+  if(MB.dragged) return;
+  var c=$m('mbCv'), r=c.getBoundingClientRect(), x=Math.round((e.clientX-r.left)*c.width/r.width), y=Math.round((e.clientY-r.top)*c.height/r.height);
+  if(MB.mode==='draw'&&MB.dpoly){ MB.dpoly.pts.push([x/MB.w,y/MB.h]); mbDraw(); return; }
+  if(MB.mode==='add'){ MB.mode=''; mbAsk('Village name printed here:','',function(nm){ nm=nm.trim(); if(nm){ MB.labels.push({name:nm,x:x-30,y:y-8,w:60,h:16,sx:x,sy:y}); mbProgress(45,'Calculating...'); setTimeout(function(){ mbSegment(); mbUI(); mbDone('Completed: added '+nm+'.'); },40); } else mbMsg(''); }); }
+  else if(MB.mode==='fix'&&MB.fix){ var f=MB.fix; if(f.kind==='list'){ MB.labels.push({name:f.q[f.i],x:x-30,y:y-8,w:60,h:16,sx:x,sy:y,cx:x,cy:y,area:1000}); f.added=(f.added||0)+1; } else f.seeds[f.q[f.i]]=[x,y]; f.i++; mbFixShow(); }
+  else if(MB.mode==='seed'){ var lb=MB.labels[MB.modeK]; MB.mode=''; if(lb){ lb.sx=x; lb.sy=y; mbSegment(); mbUI(); mbMsg('Region updated for '+lb.name+'.'); } }
+  else if(MB.ids){ var id=MB.ids[y*MB.w+x]; if(id){ var g=mbGroup(MB.labels[id-1].name), on=!MB.sel[g]; if(on) MB.sel[g]=true; else delete MB.sel[g]; mbLabUI(); mbVilUI(); mbDraw(); mbMsg((on?'Added ':'Removed ')+g+(on?' to':' from')+' the PACS.'); } }
+}
+
+/* ---------------- PACS ---------------- */
+function mbPacsUI(){
+  var s=$m('mbPacs'), l=MB.pacsList||[], used=Object.keys(MB.pacsData);
+  s.innerHTML='<option value="">-- choose PACS --</option>'+['Nellore','Kavali'].map(function(dv){ return '<optgroup label="'+dv+' division">'+l.filter(function(p){return p.d===dv;}).map(function(p){ return '<option value="'+esc(p.n)+'">'+esc(p.n)+(MB.pacsData[p.n]?'  (saved)':'')+'</option>'; }).join('')+'</optgroup>'; }).join('')+'<option value="__new">+ other PACS name...</option>';
+  if(MB.pacs) s.value=MB.pacs;
+}
+function mbPickPacs(){
+  var v=$m('mbPacs').value; if(v==='__new'){ $m('mbPacs').value=MB.pacs||''; mbAsk('PACS name:','',function(nm){ nm=nm.trim(); if(!nm) return; var o=document.createElement('option'); o.value=nm; o.textContent=nm; $m('mbPacs').insertBefore(o,$m('mbPacs').lastChild); $m('mbPacs').value=nm; mbPickPacs(); }); return; }
+  MB.pacs=v; MB.sel={}; MB.nums={}; MB.voters={}; var d=MB.pacsData[v];
+  if(d){ (d.villages||[]).forEach(function(x){MB.sel[x]=true;}); MB.voters=d.voters||{}; MB.nums=d.nums||{}; MB.N=d.n||13; if(d.sd) MB.startDir=d.sd; }
+  if($m('mbSd')) $m('mbSd').value=MB.startDir||'NE'; mbVilUI(); mbDraw(); mbMsg(v?(d?'Saved villages loaded.':'Tick the villages of this PACS (or click them on the map).'):'');
+}
+var MB_TEL={}, MB_NM='en';   // Telugu spelling of the villages of the open mandal {English: Telugu}; names on the map: en | te | both
+function dispName(n){ var t=MB_TEL[n]; if(!t||MB_NM==='en') return n; return MB_NM==='te'?t:(t+' / '+n); }
+var MB_RSK=[];
+/* Urban local bodies, from LGD "Statewise ULBs coverage" (downloaded 14-12-2026). Villages merged into a ULB are tagged urban with the ULB name and colour.
+   hc = LGD / Census code of the town area on the Survey of India map (host = its printed name); lgd = [village, LGD village code, 1 = only a part of the village is in the ULB].
+   LGD lists villages only for Alluru and Gudur; for the others the town area is tagged, and the villages the survey map shows inside the town (VB_MERGED) are tagged "map". */
+var MB_ULB={
+ 'allur vb':[{n:'Alluru Nagar Panchayat',s:'Alluru NP',ty:'Nagar Panchayat',w:20,lb:299713,hc:'804625',host:'Alluru (NP)',col:'#db2777',lgd:[['Allur',591878],['Allurupeta',591875],['North Mopuru',591885],['Singapeta',591874]]}],
+ 'gudur vb':[{n:'Gudur Municipality',s:'Gudur M',ty:'Municipality',w:34,lb:263068,hc:'802992',host:'Gudur (M) (Part)',col:'#ea580c',lgd:[['Chennuru – II',592212,1],['Guduru (East)',592230],['Guduru (West)',592231],['Nellatur',592213,1]]}],
+ 'chillakur vb':[{n:'Gudur Municipality',s:'Gudur M',ty:'Municipality',w:34,lb:263068,hc:'802992',host:'Gudur (M) (Part)',col:'#ea580c',lgd:[]}],
+ 'kavali vb':[{n:'Kavali Municipality',s:'Kavali M',ty:'Municipality',w:40,lb:251770,hc:'802990',host:'Kavali (M )',col:'#7c3aed',lgd:[['Budamagunta',591719,0,'g'],['Maddurupadu',591711,1,'w','wards 12-13'],['Musunuru',591720,1,'w','wards 14-15']]}],
+ 'nellore vb':[{n:'Nellore Municipal Corporation',s:'Nellore MC',ty:'Municipal Corporation',w:54,lb:251772,hc:'802991',host:'Nellore (M Corp.) (Part)',col:'#dc2626',lgd:[['Akkacheruvupadu',592092,0,'g'],['Allipuram',592097,1,'g','ward 45'],['Ambapuram',592094,0,'g'],['Buja Buja Nellore',592105,0,'g','ward 47'],['Chintareddipalem',592100,1,'g'],['Gudipallipadu',592098,0,'g'],['Gundlapalem',592101,1,'g'],['Kallurpalle',592107,0,'g','ward 46'],['Kanuparthipadu',592096,0,'g'],['Kondayampalle',930535,0,'g'],['Ogurupadu',592093,0,'g'],['Padarupalle',930538,0,'g'],['Pedda Cherukur',592099,0,'g'],['Vedayapalem',930539,0,'g'],['Visavaviletipadu',592108,0,'g']]}],
+ 'atmakur vb':[{n:'Atmakur Municipality',s:'Atmakur M',ty:'Municipality',w:23,lb:258033,hc:'804647',host:'Atmakur (M)',col:'#0891b2',lgd:[['Atmakur',591825,0,'g'],['Nellorepalem',591815,0,'g']]}],
+ 'buchireddypalem vb':[{n:'Buchireddypalem Nagar Panchayat',s:'Buchireddypalem NP',ty:'Nagar Panchayat',w:20,lb:296328,hc:'804626',host:'Buchireddypalem (NP)',col:'#2563eb',lgd:[]}]
+};
+var MB_URB=(function(){ try{ return localStorage.getItem('mbUrb')||'keep'; }catch(e){ return 'keep'; } })();   // keep = urban villages stay in the PACS map (hatched) | out = left out of the PACS
+function mbRgb(h){ return [parseInt(h.substr(1,2),16),parseInt(h.substr(3,2),16),parseInt(h.substr(5,2),16)]; }
+function mbUrbKey(n){ return mbKey(String(n).replace(/\((part|og|ct|rural)\)/gi,'')); }
+function mbUrbInfo(){   // {village name on the map: {u: ULB, src: host | lgd | map, part, lc}}; MB._ubMiss = LGD villages that match nothing on the map
+  if(MB._ubKey===MB.key+':'+MB.labels.length&&MB._ub) return MB._ub;
+  var list=MB_ULB[MB.key]||[], m={}, uw={}, miss=[], vm=mbVillages(), names=Object.keys(vm), GD=window.GP_DATA&&GP_DATA[String(MB.key).replace(/ vb$/,' gp')], MG=(window.VB_MERGED&&VB_MERGED[MB.key])||{};
+  list.forEach(function(u){
+    if(GD&&!u.t) GD.gps.forEach(function(g){ if(g.u&&String(g.c)===u.hc) u.t=g.t; });
+    var host=''; MB.labels.forEach(function(l){ if(!host&&!l.virt&&(String(l.lg)===u.hc||l.name===u.host)) host=mbGroup(l.name); });
+    if(host) m[host]={u:u,src:'host'};
+    Object.keys(MG).forEach(function(h){ if(h===u.host||mbGroup(h)===host) MG[h].forEach(function(v){ if(vm[v]&&!m[v]) m[v]={u:u,src:'map'}; }); });
+    u.lgd.forEach(function(x){ var hit='', k=mbUrbKey(x[0]);
+      MB.labels.forEach(function(l){ if(!hit&&l.lg&&String(l.lg)===String(x[1])) hit=mbGroup(l.name); });
+      if(!hit) names.forEach(function(n){ if(!hit&&mbUrbKey(n)===k) hit=n; });
+      if(!hit) names.forEach(function(n){ if(!hit&&k.length>5&&mbLev(mbUrbKey(n),k)<=2) hit=n; });
+      if(!hit) miss.push(x[0]+' ('+u.s+')'); else if(x[3]==='w') uw[hit]={u:u,src:'ward',part:true,lc:x[1],wd:x[4]}; else m[hit]={u:u,src:'lgd',part:!!x[2],lc:x[1],g:x[3]==='g',wd:x[4]||''}; });
+  });
+  MB._ub=m; MB._uw=uw; MB._ubMiss=miss; MB._ubKey=MB.key+':'+MB.labels.length; return m;
+}
+function mbUrbOf(v){ return mbUrbInfo()[v]||null; }
+function mbUrbName(u){ return MB_NM==='en'||!u.t?u.s:(MB_NM==='te'?u.t:u.t+' / '+u.s); }
+function mbOn(v){ return !!MB.sel[v]&&!(MB_URB==='out'&&mbUrbOf(v)); }   // ticked and counted in the PACS
+function mbEligibleVillages(){ return Object.keys(mbVillages()).filter(function(v){ return !(MB_URB==='out'&&mbUrbOf(v)); }); }
+function mbSetAllVillages(checked){
+  mbEligibleVillages().forEach(function(v){ if(checked) MB.sel[v]=true; else delete MB.sel[v]; });
+  mbLabUI(); mbVilUI(); mbDraw();
+}
+function mbUrbTag(v){ var x=mbUrbOf(v), w=!x&&mbUrbInfo()&&MB._uw&&MB._uw[v];
+  if(w) return '<span class="gp-tag" style="background:#fff;color:'+w.u.col+';border:1px solid '+w.u.col+'" title="'+esc('LGD names this village in '+w.u.n+' '+w.wd+' (only a part of the village is urban; the rest has its own Gram Panchayat). It stays in the PACS. LGD village code '+w.lc)+'">Part urban: '+esc(w.u.s)+' '+esc(w.wd)+'</span>';
+  if(!x) return '';
+  return '<span class="gp-tag" style="background:'+x.u.col+';color:#fff" title="'+esc((x.src==='host'?'Town area of ':x.src==='lgd'?(x.g?'Urban village of ':'LGD lists this village under '):'On the survey map this village lies inside ')+x.u.n+(x.part?' (only a part of the village)':'')+(x.src==='lgd'?' - LGD village code '+x.lc+(x.g?'; LGD village-GP mapping gives it no Gram Panchayat':'')+(x.wd?'; LGD '+x.wd+' is named after it':''):''))+'">Urban: '+esc(x.u.s)+(x.src==='lgd'?' (LGD'+(x.part?', part':'')+(x.wd?', '+x.wd:'')+')':x.src==='map'?' (map)':'')+'</span>'; }
+function mbUrbNote(){ var l=MB_ULB[MB.key]; if(!l) return ''; var m=mbUrbInfo();
+  return l.map(function(u){ var n=0; Object.keys(m).forEach(function(v){ if(m[v].u===u&&m[v].src==='lgd') n++; }); var t=u.lgd.filter(function(x){ return x[3]!=='w'; }).length, pw=u.lgd.filter(function(x){ return x[3]==='w'; }).length; return esc(u.n)+(u.w?' ('+esc(u.ty)+', '+u.w+' wards)':'')+': '+(t?n+' of '+t+' LGD villages found on this map':'LGD lists no villages, town area only')+(pw?', '+pw+' more villages only partly urban (named in ward names)':''); }).join('; ')+'. Ward boundaries are not in LGD, so wards cannot be drawn'+(MB._ubMiss.length?'. <span style="color:#b45309">Not on the map: '+MB._ubMiss.map(esc).join(', ')+'</span>':''); }   // [{n:'Name RSK', v:[village names]}] of the open mandal
+function mbTeluguMenu(){
+  var vm=Object.keys(mbVillages()).sort(), cur=vm.map(function(n){ return n+' = '+(MB_TEL[n]||''); }).join(String.fromCharCode(10));
+  var o=document.createElement('div'); o.className='mb-ask'; o.innerHTML='<div><b>Telugu names of the villages</b><div class="sub" style="margin:6px 0">Press <b>Generate</b> to fill the missing ones with AI (check the spelling), or edit the lines yourself: <i>English = Telugu</i>.</div><textarea rows="12"></textarea><div style="display:flex;gap:8px;justify-content:flex-end;padding:0;box-shadow:none;width:auto"><button class="mb-btn s" id="mbTgNo">Cancel</button><button class="mb-btn s" id="mbTgGen">Generate missing</button><button class="mb-btn g" id="mbTgOk">Save</button></div></div>';
+  document.body.appendChild(o); var ta=o.querySelector('textarea'); ta.value=cur;
+  var parse=function(){ var m={}; ta.value.split(String.fromCharCode(10)).forEach(function(l){ var i=l.indexOf('='); if(i<1) return; var e=l.slice(0,i).trim(), t=l.slice(i+1).trim(); if(e&&t) m[e]=t; }); return m; };
+  o.querySelector('#mbTgNo').addEventListener('click',function(){ o.remove(); });
+  o.querySelector('#mbTgGen').addEventListener('click',function(){
+    var m=parse(), need=vm.filter(function(n){return !m[n];}), words={}; need.forEach(function(n){ n.split(/\s+/).forEach(function(w){ if(/[A-Za-z]/.test(w)) words[w]=1; }); });
+    if(!need.length){ return; } var btn=this; btn.disabled=true; btn.textContent='Working...';
+    google.script.run.withSuccessHandler(function(wm){ need.forEach(function(n){ var ps=n.split(/\s+/).map(function(w){ return wm[w]||(/[A-Za-z]/.test(w)?null:w); }); if(ps.every(Boolean)) m[n]=ps.join(' '); });
+      ta.value=vm.map(function(n){ return n+' = '+(m[n]||''); }).join(String.fromCharCode(10)); btn.disabled=false; btn.textContent='Generate missing'; })
+     .withFailureHandler(function(e){ btn.disabled=false; btn.textContent='Generate missing'; mbMsg(e.message||String(e),true); }).teluguNames(Object.keys(words));
+  });
+  o.querySelector('#mbTgOk').addEventListener('click',function(){ var m=parse(); o.remove(); MB_TEL=m; google.script.run.withSuccessHandler(function(){ mbVilUI(); mbLive(); mbDone('Completed: Telugu names saved for this mandal.'); }).withFailureHandler(function(e){ mbDone(e.message,true); }).saveTelugu(MB.key,JSON.stringify(m)); });
+}
+function mbKey(n){ return mbNorm(n).replace(/u$/,''); }   // Mekanur = Mekanuru
+/* An RSK entry can name villages or Gram Panchayats (RBKs are named after the GP / village), spelled a little differently. Each name is matched, in this order, to: a village (exact), a Gram Panchayat (exact -> its villages),
+   a village / Gram Panchayat that is one letter off (only when there is a single best match). The result is cached per RSK list. */
+function mbLev(a,b){ if(a===b) return 0; if(Math.abs(a.length-b.length)>2) return 9; var p=[],i,j; for(j=0;j<=b.length;j++) p[j]=j; for(i=1;i<=a.length;i++){ var c=[i]; for(j=1;j<=b.length;j++) c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1)); p=c; } return p[b.length]; }
+function mbRskCtx(){ mbGpInfo(); var vm=mbVillages(); return {vm:vm,names:Object.keys(vm),gl:MB._gpList||[]}; }
+/* find what a name written in an RSK list stands for: a village of this map, a Gram Panchayat (-> its villages), a hamlet / majra (parent village from the hamlet list, if there is one), or a one-letter-off spelling */
+function mbRskLook(x,C){
+  var N=mbNorm, k=N(x), names=C.names, gl=C.gl, vm=C.vm; if(!k) return null;
+  var gpVillages=function(g){ var out=[]; names.forEach(function(n){ if(vm[n].some(function(q){ var l=MB.labels[q]; return l.lg&&(g.ac||[]).indexOf(l.lg)>=0; })) out.push(n); }); return out; };
+  var best=function(cands){ var b=null,bd=9,tie=false; cands.forEach(function(c){ var d=mbLev(k,N(c.k)); if(d<bd){ bd=d; b=c; tie=false; } else if(d===bd) tie=true; }); return (b&&bd<=(k.length>=8?2:1)&&!tie)?b:null; };
+  var ex=names.filter(function(n){ return N(n)===k||mbKey(n)===mbKey(x); }); if(ex.length) return {vs:ex,to:ex.length===1?ex[0]:x,st:'village'};
+  var eg=gl.filter(function(g){ return N(g.n)===k||N(g.t||'')===k; }); if(eg.length){ var vs=[]; eg.forEach(function(g){ vs=vs.concat(gpVillages(g)); }); return {vs:vs,to:eg[0].n,st:'gp',gp:true}; }
+  var H=window.HAM_DATA&&HAM_DATA[MB.key], hp=H&&H[k]; if(hp){ var pn=names.filter(function(n){ return mbKey(n)===mbKey(hp); })[0]; if(pn) return {vs:[pn],to:x,st:'hamlet',parent:pn}; }
+  var bv=best(names.map(function(n){ return {k:n,n:n}; })); if(bv) return {vs:[bv.n],to:bv.n,st:'village'};
+  var bg=best(gl.map(function(g){ return {k:g.n,g:g}; })); if(bg) return {vs:gpVillages(bg.g),to:bg.g.n,st:'gp',gp:true};
+  return null;
+}
+function mbRskSuggest(x,C){   // the names of this map that look most like x
+  var k=mbNorm(x), out=[]; C.names.concat(C.gl.map(function(g){return g.n;})).forEach(function(n){ var m=mbNorm(n), d=mbLev(k,m); if(d>3&&!(m.indexOf(k)===0||k.indexOf(m)===0)) return; out.push({n:n,d:d}); });
+  out.sort(function(a,b){return a.d-b.d;}); var seen={}; return out.filter(function(o){ if(seen[o.n]) return false; seen[o.n]=1; return true; }).slice(0,4).map(function(o){return o.n;});
+}
+function mbRskBuild(){
+  var C=mbRskCtx(), map={}, bad=[], disp={}, fixed={}, ham={}, direct=[], viaGp=[];
+  MB_RSK.forEach(function(r){
+    var base=r.n.replace(/ RSK$/i,'').trim(), lb=mbRskLook(base,C); disp[r.n]=(lb&&lb.st!=='hamlet'?lb.to:base)+' RSK';   // the RSK name, spelled as the village / Gram Panchayat it is named after
+    var toks=[]; r.v.forEach(function(x){
+      var h=(r.h&&r.h[x])?{vs:C.names.filter(function(n){return n===r.h[x];}),to:x,st:'hamlet',parent:r.h[x]}:mbRskLook(x,C);
+      if(!h||!h.vs.length){ bad.push(x); toks.push(x); return; } toks.push(h.to);
+      if(h.st==='hamlet'){ (ham[r.n]=ham[r.n]||[]).push({n:x,p:h.parent}); }   /* a hamlet has no boundary of its own: it is only listed under this RSK, the village area stays with the RSK that names the village */ else (h.gp?viaGp:direct).push({rsk:r.n,vs:h.vs}); });
+    fixed[r.n]={n:disp[r.n],v:toks,h:r.h}; });
+  // a village (or hamlet) named in an RSK list always belongs to that RSK; a Gram Panchayat name only gives the villages nobody named
+  direct.forEach(function(a){ a.vs.forEach(function(n){ if(!map[n]) map[n]=a.rsk; }); }); viaGp.forEach(function(a){ a.vs.forEach(function(n){ if(!map[n]) map[n]=a.rsk; }); });
+  MB._rm=map; MB._rmSrc=MB_RSK; MB._rmBad=bad; MB._rmDisp=disp; MB._rmFix=fixed; MB._rmHam=ham; MB._rmKey=MB.key+':'+MB.labels.length; return map;
+}
+function mbRskLabel(n){ if(!n) return ''; mbRskOf('x'); return (MB._rmDisp&&MB._rmDisp[n])||n; }
+function mbRskOf(village){ if(!MB_RSK.length) return ''; if(MB._rmSrc!==MB_RSK||MB._rmKey!==MB.key+':'+MB.labels.length) mbRskBuild(); return MB._rm[village]||''; }
+function mbRskUI(){
+  var box=$m('mbRskRow'); if(!box) return;
+  if(MB_RSK.length) mbRskBuild();
+  var bad=(MB._rmBad||[]).slice(0,8);
+  box.innerHTML='<b>RSK list:</b> '+(MB_RSK.length?MB_RSK.length+' RSKs'+(bad.length?' <span style="color:#b45309" title="These names in the RSK list match no village / Gram Panchayat of this mandal">- not matched: '+bad.map(esc).join(', ')+'</span>':''):'<span style="color:#b45309">not added - each village is its own number</span>')+' <div class="mb-row" style="margin:4px 0"><button class="mb-btn s" id="mbRskEdit">&#9998; RSK list</button><button class="mb-btn s" id="mbRskGp" title="Use the Gram Panchayat of each village as its RSK (then edit)">Fill from Gram Panchayats</button><label class="sub" title="Automatic numbering starts with the area furthest in this direction, excluding a manually chosen No.1">Start <select id="mbSd" style="width:auto"><option value="NE">North-East</option><option value="N">North</option><option value="E">East</option><option value="SE">South-East</option><option value="S">South</option><option value="SW">South-West</option><option value="W">West</option><option value="NW">North-West</option></select></label><button class="mb-btn s" id="mbRenum" title="Forget the chosen No.1 and number all RSKs from the selected direction, clockwise">&#8635; Renumber</button></div>';
+  $m('mbRskEdit').addEventListener('click',function(){ mbRskForm(MB_RSK); });
+  $m('mbRskGp').addEventListener('click',function(){
+    var gi=mbGpInfo(), by={}, order=[]; MB.labels.forEach(function(l){ var g=l.lg&&gi[l.lg]; if(!g) return; var n=g.n+' RSK'; if(!by[n]){ by[n]=[]; order.push(n); } var v=mbGroup(l.name); if(by[n].indexOf(v)<0) by[n].push(v); });
+    if(!order.length){ mbMsg('No Gram Panchayat data for this mandal.',true); return; }
+    mbRskForm(order.sort().map(function(n){ return {n:n,v:by[n]}; }));
+  });
+  $m('mbSd').value=MB.startDir||'NE'; $m('mbSd').addEventListener('change',function(){ MB.startDir=this.value; Object.keys(MB.sel).forEach(function(v){ delete MB.nums[v]; }); mbVilUI(); mbDraw(); });
+  $m('mbRenum').addEventListener('click',function(){ Object.keys(MB.sel).forEach(function(v){ delete MB.nums[v]; }); mbVilUI(); mbDraw(); });
+}
+function mbRskForm(list){
+  /* RSK list form: a box for the RSK name and, in front of it, a box for its villages / Gram Panchayats. Every name is checked against the map at once;
+     a name that matches nothing is shown in red with the closest names of the map and a list to give it a village (a hamlet / majra of that village). */
+  var C=mbRskCtx(), o=document.createElement('div'); o.className='mb-ask';
+  o.innerHTML='<div class="rf"><b style="font-size:15px;color:#0B2A6F">RSK list of this mandal</b><div class="sub" style="margin:4px 0 8px">Left box: RSK name. Right box: its villages / Gram Panchayats, separated by commas. Names are checked against this mandal map as you type.</div>'+
+    '<div class="rf-h"><span>RSK name</span><span>Villages / Gram Panchayats of this RSK</span></div><div class="rf-rows"></div>'+
+    '<div class="rf-bar"><button class="mb-btn s" id="rfAdd">&#10133; Add RSK</button><button class="mb-btn s" id="rfGp" title="One RSK for every Gram Panchayat (then edit)">Fill from Gram Panchayats</button><span style="flex:1"></span><button class="mb-btn s" id="rfNo">Cancel</button><button class="mb-btn g" id="rfOk">Save RSK list</button></div></div>';
+  document.body.appendChild(o); var rows=o.querySelector('.rf-rows');
+  var split=function(t){ return String(t||'').split(',').map(function(x){return x.trim();}).filter(Boolean); };
+  var status=function(row){
+    var box=row.querySelector('.rs'), inp=row.querySelector('.rv'), toks=split(inp.value), html='';
+    toks.forEach(function(x,i){
+      var parent=row._h[x], h=parent?{vs:[parent],to:x,st:'hamlet',parent:parent}:mbRskLook(x,C);
+      if(h&&h.vs.length){ var lab=h.st==='gp'?'Gram Panchayat':h.st==='hamlet'?'hamlet / majra of '+h.parent:'village'; html+='<span class="chip ok" title="'+esc(lab)+'">'+esc(x)+(h.to!==x&&h.st!=='hamlet'?' \u2192 '+esc(h.to):'')+' <i>'+esc(lab)+'</i></span>'; }
+      else { var sg=mbRskSuggest(x,C); html+='<div class="chip bad"><b>'+esc(x)+'</b> - not matched with a village / Gram Panchayat of this map'+(sg.length?'<br>did you mean: '+sg.map(function(n){ return '<a href="#" data-fix="'+i+'" data-to="'+esc(n)+'">'+esc(n)+'</a>'; }).join(' &nbsp; '):'')+'<br>or it is a hamlet / majra of: <select data-ham="'+esc(x)+'"><option value="">- choose village -</option>'+C.names.sort().map(function(n){ return '<option>'+esc(n)+'</option>'; }).join('')+'</select></div>'; }
+    });
+    box.innerHTML=html;
+    Array.prototype.forEach.call(box.querySelectorAll('a[data-fix]'),function(a){ a.addEventListener('click',function(e){ e.preventDefault(); var t=split(inp.value); t[+a.dataset.fix]=a.dataset.to; inp.value=t.join(', '); status(row); }); });
+    Array.prototype.forEach.call(box.querySelectorAll('select[data-ham]'),function(se){ se.addEventListener('change',function(){ if(se.value){ row._h[se.dataset.ham]=se.value; status(row); } }); });
+  };
+  var addRow=function(n,v,h){ var row=document.createElement('div'); row.className='rf-row'; row._h=JSON.parse(JSON.stringify(h||{}));
+    row.innerHTML='<input class="rn" type="text" placeholder="RSK name" value="'+esc(n||'')+'"><div class="rf-r"><input class="rv" type="text" placeholder="village, Gram Panchayat, village ..." value="'+esc((v||[]).join(', '))+'"><div class="rs"></div><select class="rf-add" title="Add a village of this map to this RSK"><option value="">+ add village / Gram Panchayat...</option></select></div><button class="rf-x" title="Remove this RSK">&#10006;</button>';
+    rows.appendChild(row); var t=null; row.querySelector('.rv').addEventListener('input',function(){ clearTimeout(t); t=setTimeout(function(){ status(row); },250); }); var fillAdd=function(se){ var used={}; Array.prototype.forEach.call(rows.querySelectorAll('.rv'),function(inp){ split(inp.value).forEach(function(x){ used[mbKey(x)]=1; }); });
+      var cur=se.value, h='<option value="">+ add village / Gram Panchayat...</option>';
+      C.names.slice().sort().forEach(function(n){ if(!used[mbKey(n)]) h+='<option>'+esc(n)+'</option>'; });
+      (C.gl||[]).forEach(function(g){ var n=g.n||g; if(!used[mbKey(n)]) h+='<option value="'+esc(n)+'">GP: '+esc(n)+'</option>'; });
+      se.innerHTML=h; };
+    var ad=row.querySelector('.rf-add'); fillAdd(ad); ['focus','mousedown'].forEach(function(ev){ ad.addEventListener(ev,function(){ fillAdd(ad); }); });
+    row.querySelector('.rf-add').addEventListener('change',function(){ var se=this; if(!se.value) return; var t=split(row.querySelector('.rv').value); if(t.indexOf(se.value)<0) t.push(se.value); row.querySelector('.rv').value=t.join(', '); se.value=''; status(row); }); row.querySelector('.rf-x').addEventListener('click',function(){ row.remove(); }); status(row); return row; };
+  (list&&list.length?list:[{n:'',v:[]}]).forEach(function(r){ addRow(r.n,r.v,r.h); });
+  o.querySelector('#rfAdd').addEventListener('click',function(){ var r=addRow('',[]); r.querySelector('.rn').focus(); rows.scrollTop=rows.scrollHeight; });
+  o.querySelector('#rfGp').addEventListener('click',function(){
+    var gi=mbGpInfo(), by={}, order=[]; MB.labels.forEach(function(l){ var g=l.lg&&gi[l.lg]; if(!g) return; var n=g.n+' RSK'; if(!by[n]){ by[n]=[]; order.push(n); } var v=mbGroup(l.name); if(by[n].indexOf(v)<0) by[n].push(v); });
+    if(!order.length){ mbMsg('No Gram Panchayat data for this mandal.',true); return; }
+    rows.innerHTML=''; order.sort().forEach(function(n){ addRow(n,by[n]); }); });
+  o.querySelector('#rfNo').addEventListener('click',function(){ o.remove(); });
+  o.querySelector('#rfOk').addEventListener('click',function(){
+    var list2=[]; Array.prototype.forEach.call(rows.querySelectorAll('.rf-row'),function(row){ var n=row.querySelector('.rn').value.trim(), v=split(row.querySelector('.rv').value); if(!n&&!v.length) return; if(!n) n=v[0]+' RSK'; if(!/ RSK$/i.test(n)) n+=' RSK'; var h={}; v.forEach(function(x){ if(row._h[x]) h[x]=row._h[x]; }); list2.push({n:n,v:v,h:h}); });
+    o.remove(); MB_RSK=list2; mbRskBuild(); var ch=0, fx=MB_RSK.map(function(r){ var f=MB._rmFix[r.n]||{n:r.n,v:r.v}; if(f.n!==r.n) ch++; f.v.forEach(function(t,i){ if(t!==r.v[i]) ch++; }); return {n:f.n,v:f.v,h:r.h}; });
+    MB_RSK=fx; mbRskBuild(); mbRskUI(); mbVilUI(); mbDraw(); if(ch) mbMsg(ch+' name(s) spelling corrected as per the LGD village / Gram Panchayat names.');
+    var hm=MB._rmHam||{}, nh=Object.keys(hm).reduce(function(a,k){return a+hm[k].length;},0);
+    google.script.run.withSuccessHandler(function(){ mbDone('Completed: RSK list saved'+(nh?' ('+nh+' hamlet/majra name(s) added to their RSK)':'')+'.'); }).withFailureHandler(function(e){ mbDone(e.message,true); }).saveRsk(MB.key,JSON.stringify(MB_RSK));
+  });
+}
+function mbRskLoad(key,done){
+  MB_RSK=(window.RSK_DATA&&RSK_DATA[key])?JSON.parse(JSON.stringify(RSK_DATA[key])):[];
+  google.script.run.withSuccessHandler(function(js){ try{ var o=js?JSON.parse(js):null; if(o&&o.length) MB_RSK=o; }catch(e){} done(); }).withFailureHandler(function(){ done(); }).getRsk(key);
+}
+function mbVilRow(n,AUTO,withNum){   // one village line: checkbox, name, Telugu, Gram Panchayat (and, for a village without RSK, its own number box)
+  var ut=mbUrbTag(n), off=MB_URB==='out'&&!!ut, on=!!MB.sel[n]&&!off, g=ut?null:mbGpOfVillage(n);
+  return '<label class="vrow"><input type="checkbox" data-v="'+esc(n)+'"'+(on?' checked':'')+(off?' disabled title="Urban village - left out of the PACS (see Urban villages above)"':'')+'> <span style="flex:1'+(off?';opacity:.55':'')+'">'+esc(n)+(MB_TEL[n]?' <span class="te-tag">'+esc(MB_TEL[n])+'</span>':'')+(g?'<span class="gp-tag" style="background:'+g.col+'">GP: '+esc(g.n)+'</span>':'')+ut+mbVirtTag(n)+'</span>'+(withNum&&on?'<input type="text" class="mbnum'+(String(MB.nums[n]||'').trim()==='1'?'':' auto')+'" data-n="'+esc(n)+'" value="'+esc(mbEffNum(n,AUTO))+'" title="Type 1 to make this village No.1" style="width:62px;text-align:center;padding:3px 5px">':'')+'</label>';
+}
+function mbVilUI(){
+  var AUTO=mbAutoNums(), q=($m('mbQ')||{value:''}).value.toLowerCase(), vm=mbVillages(), names=Object.keys(vm).sort(), html='';
+  var all=$m('mbSelectAll'), eligible=mbEligibleVillages(), count=eligible.filter(function(v){return !!MB.sel[v];}).length;
+  if(all){ all.disabled=!eligible.length; all.checked=!!eligible.length&&count===eligible.length; all.indeterminate=count>0&&count<eligible.length; }
+  if(MB_RSK.length){   // an RSK list is given: the list is shown RSK by RSK, the RSKs of the ticked villages first (in their number order); one number per RSK
+    var used={}, groups=[];
+    MB_RSK.forEach(function(r){ var vs=names.filter(function(n){ return mbRskOf(n)===r.n; }); vs.forEach(function(n){ used[n]=1; }); if(vs.length) groups.push({n:r.n,vs:vs.sort()}); });
+    var rest=names.filter(function(n){ return !used[n]; });
+    groups.forEach(function(g){ g.sel=g.vs.filter(function(v){return MB.sel[v];}).length; g.no=g.sel?parseInt(mbEffNum(g.vs.filter(function(v){return MB.sel[v];})[0],AUTO),10)||0:9999; });
+    groups.sort(function(a,b){ return (a.sel?0:1)-(b.sel?0:1)||a.no-b.no||(a.n<b.n?-1:1); });
+    groups.forEach(function(g){
+      var vs=g.vs.filter(function(v){ return !q||v.toLowerCase().indexOf(q)>=0||g.n.toLowerCase().indexOf(q)>=0; }); if(!vs.length) return;
+      var first=g.vs.filter(function(v){return MB.sel[v];})[0], manual=g.vs.some(function(v){return MB.sel[v]&&String(MB.nums[v]||'').trim()==='1';});
+      var saved=g.vs.filter(function(v){return MB.sel[v]&&String(MB.nums[v]||'').trim();}).map(function(v){return String(MB.nums[v]).trim();});
+      var conflict=saved.some(function(n){return n!==saved[0];});
+      html+='<div class="rgrp'+(g.sel?' on':'')+'"><label class="rhead"><input type="checkbox" data-rg="'+esc(g.n)+'"'+(g.sel===g.vs.length?' checked':'')+'> <b style="flex:1">'+esc(mbRskLabel(g.n))+' <span class="sub">('+g.vs.length+')</span></b>'+(g.sel?'<input type="text" class="mbnum'+(manual?'':' auto')+'" data-rk="'+esc(g.n)+'" value="'+esc(mbEffNum(first,AUTO))+'" title="Type 1 to make this RSK No.1" style="width:62px;text-align:center;padding:3px 5px">':'')+'</label>'+(conflict?'<div class="sub" style="color:#b45309">Saved village numbers differ for this RSK; only No.1 is used for automatic numbering.</div>':'')+vs.map(function(n){ return mbVilRow(n,AUTO,false); }).join('')+'</div>';
+    });
+    var rs=rest.filter(function(n){ return !q||n.toLowerCase().indexOf(q)>=0; });
+    if(rs.length) html+='<div class="rgrp"><div class="rhead"><b style="flex:1;color:#b45309">Villages without an RSK <span class="sub">('+rs.length+')</span></b></div>'+rs.map(function(n){ return mbVilRow(n,AUTO,true); }).join('')+'</div>';
+  } else html=names.filter(function(n){return n.toLowerCase().indexOf(q)>=0;}).map(function(n){ return mbVilRow(n,AUTO,true); }).join('');
+  var oldNumbers=Object.keys(MB.nums).some(function(v){ var n=String(MB.nums[v]||'').trim(); return MB.sel[v]&&n&&n!=='1'; });
+  var anchors=mbUnits().filter(function(u){return u.vs.some(function(v){return String(MB.nums[v]||'').trim()==='1';});});
+  var warning=oldNumbers?'<div class="sub" style="color:#b45309">Previously saved numbers other than 1 are ignored; numbering is now automatic.</div>':'';
+  if(anchors.length>1) warning+='<div class="sub" style="color:#b45309">More than one saved No.1 was found. Type 1 on the desired starting RSK to choose it.</div>';
+  $m('mbVil').innerHTML=warning+(html||'<div class="sub" style="padding:8px">No villages.</div>');
+  var ur=$m('mbUrbRow'); if(ur){ ur.style.display=MB_ULB[MB.key]?'':'none'; if(MB_ULB[MB.key]) $m('mbUrbNote').innerHTML=mbUrbNote(); }
+  Array.prototype.forEach.call($m('mbVil').querySelectorAll('input[data-v]'),function(c){ c.addEventListener('change',function(){ MB.sel[c.dataset.v]=c.checked; if(!c.checked) delete MB.sel[c.dataset.v]; mbLabUI(); mbVilUI(); mbDraw(); }); });
+  Array.prototype.forEach.call($m('mbVil').querySelectorAll('button[data-draw]'),function(b){ b.addEventListener('click',function(e){ e.preventDefault(); e.stopPropagation(); mbDrawStart(b.dataset.draw); }); });
+  Array.prototype.forEach.call($m('mbVil').querySelectorAll('input[data-rg]'),function(c){ c.addEventListener('change',function(){ var rn=c.dataset.rg; Object.keys(vm).forEach(function(n){ if(mbRskOf(n)===rn){ if(c.checked) MB.sel[n]=true; else delete MB.sel[n]; } }); mbLabUI(); mbVilUI(); mbDraw(); }); });
+  Array.prototype.forEach.call($m('mbVil').querySelectorAll('input.mbnum'),function(el){ el.addEventListener('click',function(e){ e.stopPropagation(); }); el.addEventListener('input',function(){
+    var val=el.value, mates=[];
+    if(el.dataset.rk){ Object.keys(MB.sel).forEach(function(o){ if(MB.sel[o]&&mbRskOf(o)===el.dataset.rk) mates.push(o); }); }
+    else { var v=el.dataset.n, r=mbRskOf(v); mates.push(v); if(r) Object.keys(MB.sel).forEach(function(o){ if(MB.sel[o]&&o!==v&&mbRskOf(o)===r) mates.push(o); }); }
+    if(String(val).trim()!==''&&String(val).trim()!=='1'){ mbMsg('Type 1 to choose the starting RSK or village; all other numbers are automatic.',true); el.value=mbEffNum(mates[0]); return; }
+    if(String(val).trim()==='1') el.classList.remove('auto'); else el.classList.add('auto');
+    mates.forEach(function(o){ if(String(val).trim()==='1') MB.nums[o]='1'; else delete MB.nums[o]; });
+    if(String(val).trim()==='1'){   // the chosen unit starts a new clockwise sequence
+      Object.keys(MB.nums).forEach(function(k){ if(mates.indexOf(k)<0) delete MB.nums[k]; });
+      Array.prototype.forEach.call($m('mbVil').querySelectorAll('input.mbnum'),function(e2){ if(e2!==el) e2.classList.add('auto'); }); }
+    clearTimeout(MB.nt); MB.nt=setTimeout(function(){ mbRefreshAuto(); mbDraw(); },120); }); });
+}
+function mbSavePacs(){
+  if(!MB.pacs){ mbMsg('Choose a PACS first.',true); return; }
+  var d={villages:Object.keys(MB.sel).filter(function(v){return mbOn(v);}),voters:MB.voters,nums:MB.nums,n:MB.N,sd:MB.startDir||'NE'};
+  google.script.run.withSuccessHandler(function(){ MB.pacsData[MB.pacs]=d; mbMsg('Saved: '+MB.pacs+' ('+d.villages.length+' villages).'); mbPacsUI(); }).withFailureHandler(function(e){ mbMsg(e.message,true); }).savePacsVillages(MB.key,MB.pacs,JSON.stringify(d));
+}
+
+/* ---------------- geometry: village order from the North-East, clockwise ---------------- */
+function mbVillageGeo(){
+  var vm=mbVillages(), sel=Object.keys(vm).filter(function(v){return mbOn(v);}), out=[], sx=0,sy=0,sw=0;
+  sel.forEach(function(v){ var ax=0,ay=0,aw=0; vm[v].forEach(function(k){ var l=MB.labels[k], w=Math.max(1,l.area||1); ax+=l.rcx*w; ay+=l.rcy*w; aw+=w; }); out.push({name:v,x:ax/aw,y:ay/aw,w:aw,ks:vm[v]}); sx+=ax; sy+=ay; sw+=aw; });
+  var cx=sw?sx/sw:0, cy=sw?sy/sw:0;
+  out.forEach(function(o){ var dx=o.x-cx, dy=cy-o.y, br=Math.atan2(dx,dy)*180/Math.PI; if(br<0) br+=360; o.key=(br-45+360)%360; });   // 0 = just clockwise of North-East
+  out.sort(function(a,b){return a.key-b.key;}); return out;
+}
+/* RSK based numbering: the villages of one RSK share one number; the RSKs (a village without an RSK counts as its own unit) are numbered 1, 2, 3 ... from the North-East, clockwise */
+function mbUnits(){
+  var geo=mbVillageGeo(), m={}, sx=0, sy=0, sw=0, list=[];
+  geo.forEach(function(g){ var r=mbRskOf(g.name), k=r||('~'+g.name); var u=m[k]||(m[k]={name:r||g.name,rsk:!!r,vs:[],x:0,y:0,w:0}); u.vs.push(g.name); u.x+=g.x*g.w; u.y+=g.y*g.w; u.w+=g.w; sx+=g.x*g.w; sy+=g.y*g.w; sw+=g.w; });
+  var cx=sw?sx/sw:0, cy=sw?sy/sw:0;
+  Object.keys(m).forEach(function(k){ var u=m[k]; u.x/=u.w; u.y/=u.w; var dx=u.x-cx, dy=cy-u.y, br=Math.atan2(dx,dy)*180/Math.PI; if(br<0) br+=360; u.br=br; u.dx=dx; u.dy=dy; list.push(u); });
+  // the first one is the area lying furthest towards the chosen start direction (default North-East = top-right); the others follow clockwise
+  var th=({N:0,NE:45,E:90,SE:135,S:180,SW:225,W:270,NW:315})[MB.startDir||'NE']*Math.PI/180, proj=function(u){ return u.dx*Math.sin(th)+u.dy*Math.cos(th); };
+  var first=list.reduce(function(a,b){ return proj(b)>proj(a)?b:a; },list[0]||{br:0});
+  list.forEach(function(u){ u.key=(u.br-first.br+360)%360; });
+  list.sort(function(a,b){ return a.key-b.key||(a.name<b.name?-1:a.name>b.name?1:0); }); list.forEach(function(u,i){ u.no=i+1; }); return list;
+}
+function mbAutoNums(){
+  var list=mbUnits(), anchor=-1;
+  list.forEach(function(u,i){ if(anchor<0&&u.vs.some(function(v){return String(MB.nums[v]||'').trim()==='1';})) anchor=i; });
+  var remaining=list.filter(function(u,i){return i!==anchor;}), th=({N:0,NE:45,E:90,SE:135,S:180,SW:225,W:270,NW:315})[MB.startDir||'NE']*Math.PI/180;
+  var start=0, best=-Infinity;
+  remaining.forEach(function(u,i){ var p=u.dx*Math.sin(th)+u.dy*Math.cos(th); if(p>best+1e-9){best=p; start=i;} });
+  var o={}; if(anchor>=0) list[anchor].vs.forEach(function(v){o[v]=1;});
+  remaining.forEach(function(u,i){ remaining[(i+start)%remaining.length].vs.forEach(function(v){o[v]=i+(anchor<0?1:2);}); });
+  return o;
+}
+function mbRefreshAuto(){ var A=mbAutoNums(); Array.prototype.forEach.call(document.querySelectorAll('#mbVil input.mbnum.auto'),function(e){ var v=e.dataset.n, c; if(!v&&e.dataset.rk){ v=Object.keys(MB.sel).filter(function(o){ return MB.sel[o]&&mbRskOf(o)===e.dataset.rk; })[0]; } c=A[v]; if(c!==undefined) e.value=c; }); }
+function mbEffNum(v,auto){ return String((auto||mbAutoNums())[v]||''); }
+function mbAlloc(){
+  var geo=mbVillageGeo(), auto=mbAutoNums(), by={}, vmap={};
+  geo.forEach(function(g){ var arr=mbEffNum(g.name,auto).split(/[^0-9]+/).map(Number).filter(function(x){return x>0;}); arr=arr.filter(function(x,i){return arr.indexOf(x)===i;}); if(!arr.length) return; vmap[g.name]=arr; arr.forEach(function(no){ (by[no]=by[no]||[]).push({v:g.name,c:0}); }); });
+  var cons=Object.keys(by).map(Number).sort(function(a,b){return a-b;}).map(function(no){ var rs=[]; by[no].forEach(function(p){ var r=mbRskLabel(mbRskOf(p.v)); if(r&&rs.indexOf(r)<0) rs.push(r); }); return {no:no,parts:by[no],total:0,rsk:rs.join(', ')}; });
+  return {geo:geo,cons:cons,vmap:vmap,total:0,unit:true,manual:true};
+}
+/* ---------------- drawing ---------------- */
+function mbLive(){ clearTimeout(MB.lt); MB.lt=setTimeout(function(){ var any=Object.keys(MB.sel).some(function(v){return mbOn(v);}), eb=$m('mbPrevEmpty'), bx=$m('mbOutBox'); if(!MB.ids||!bx) return; if(any){ eb.style.display='none'; bx.style.display=''; mbBuild(true); } else { bx.style.display='none'; eb.style.display=''; } },450); }
+var GP_PAL=['#fde68a','#bbf7d0','#bfdbfe','#fbcfe8','#ddd6fe','#fed7aa','#a7f3d0','#fecaca','#c7d2fe','#e9d5ff','#fef08a','#99f6e4'];
+function mbGpInfo(){   // {lgdVillageCode: {i, n, t, col}} of the open mandal, from the LGD village -> Gram Panchayat mapping
+  if(MB._gpKey===MB.key&&MB._gp) return MB._gp; var D=window.GP_DATA&&GP_DATA[String(MB.key).replace(/ vb$/,' gp')], m={}, list=[]; MB._gpKey=MB.key;
+  if(D){ list=D.gps.slice().sort(function(a,b){ return a.n<b.n?-1:1; }); list.forEach(function(g,i){ (g.pc||[]).forEach(function(c){ m[c]={i:i,n:g.n,t:g.t,col:GP_PAL[i%GP_PAL.length]}; }); }); }
+  var all={}; list.forEach(function(g){ (g.ac||[]).forEach(function(c){ (all[c]=all[c]||[]).push({n:g.n,t:g.t,u:g.u}); }); (g.pc||[]).forEach(function(c){ (all[c]=all[c]||[]).indexOf(g)<0&&0; }); });
+  MB._gp=m; MB._gpAll=all; MB._gpList=list; return m;
+}
+function mbGpName(vname){   // every Gram Panchayat the revenue village belongs to (comma separated), in the chosen language
+  mbGpInfo(); var all=MB._gpAll||{}, seen={}, out=[]; MB.labels.forEach(function(l){ if(mbGroup(l.name)!==vname||!l.lg) return; (all[l.lg]||[]).forEach(function(x){ var t=MB_NM==='en'?x.n:(MB_NM==='te'?(x.t||x.n):((x.t?x.t+' / ':'')+x.n)); if(!seen[t]){ seen[t]=1; out.push(t); } }); });
+  return out.join(', ');
+}
+function mbGpOfVillage(name){ var m=mbGpInfo(), k; for(k=0;k<MB.labels.length;k++){ if(mbGroup(MB.labels[k].name)===name&&MB.labels[k].lg&&m[MB.labels[k].lg]) return m[MB.labels[k].lg]; } return null; }
+function mbDraw(){ mbDraw0(); mbDrawPrev(); }
+function mbDraw0(){
+  /* the mandal map is never changed by ticking villages: the selection is shown only on the PACS map on the right */
+  var c=$m('mbCv'); if(!c||!MB.src) return; c.width=MB.w; c.height=MB.h; var g=c.getContext('2d'); g.drawImage(MB.src,0,0);
+  var any=Object.keys(MB.sel).some(function(v){return MB.sel[v];}), gpc=$m('mbGpc')&&$m('mbGpc').checked, gi=mbGpInfo(), leg=$m('mbGpLeg');
+  if(gpc&&MB.vbAuto&&MB.ids&&Object.keys(gi).length){   // villages painted in the colour of their Gram Panchayat (village lines and names stay as printed)
+    var im=g.getImageData(0,0,MB.w,MB.h), d=im.data, ids=MB.ids, col=[null], k, rgb=function(h){ return [parseInt(h.substr(1,2),16),parseInt(h.substr(3,2),16),parseInt(h.substr(5,2),16)]; };
+    for(k=0;k<MB.labels.length;k++){ var x=MB.labels[k].lg&&gi[MB.labels[k].lg]; col.push(x?rgb(x.col):null); }
+    for(var i=0;i<ids.length;i++){ var cl=col[ids[i]]; if(!cl) continue; if(d[i*4]>=247&&d[i*4+1]>=247&&d[i*4+2]>=247) continue; if(.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2]>170){ d[i*4]=cl[0]; d[i*4+1]=cl[1]; d[i*4+2]=cl[2]; } }
+    g.putImageData(im,0,0);
+    if($m('mbGpn')&&$m('mbGpn').checked){   // Gram Panchayat name(s) of every revenue village, below its name (a village that lies in more than one GP shows all of them)
+      var fs=Math.max(11,Math.round(MB.w/120)), FF='Inter,"Nirmala UI","Noto Sans Telugu",Arial'; g.textAlign='center'; g.lineJoin='round'; g.font='700 '+fs+'px '+FF;
+      MB.labels.forEach(function(l){ var gs=l.lg&&MB._gpAll&&MB._gpAll[l.lg]; if(!gs||!gs.length) return; var seen={}, nm=[]; gs.forEach(function(x){ var t=MB_NM==='en'?x.n:(MB_NM==='te'?(x.t||x.n):((x.t?x.t+' / ':'')+x.n)); if(!seen[t]){ seen[t]=1; nm.push(t); } });
+        nm.slice(0,3).forEach(function(t,i){ var y=l.cy+13+fs*(1+i*1.15)+ (l.h>20?4:0); g.lineWidth=4; g.strokeStyle='rgba(255,255,255,.95)'; var pre=(gs[0]&&gs[0].u)?'':'GP: '; g.strokeText(pre+t,l.cx,y); g.fillStyle='#0f766e'; g.fillText(pre+t,l.cx,y); }); });
+      g.textAlign='left'; }
+    if(leg) leg.innerHTML='<b>Gram Panchayats:</b> '+MB._gpList.map(function(x,i){ return '<span style="white-space:nowrap;margin-right:10px"><i style="display:inline-block;width:12px;height:12px;border-radius:3px;background:'+GP_PAL[i%GP_PAL.length]+';border:1px solid #94a3b8;vertical-align:-1px"></i> '+esc(x.t||x.n)+(x.t?' <span style="color:#94a3b8">'+esc(x.n)+'</span>':'')+'</span>'; }).join('');
+  } else if(leg) leg.innerHTML='';
+  if(MB_ULB[MB.key]&&MB.ids&&$m('mbUrc')&&$m('mbUrc').checked){
+    var ui=mbUrbInfo(), rid={}, cen={};
+    MB.labels.forEach(function(l,k){ var x=ui[mbGroup(l.name)]; if(!x) return; var id=l.virt?(l.alias==null?k+1:0):k+1; if(id) rid[id]=x.u; if(x.src==='host'&&!l.virt&&!cen[x.u.s]) cen[x.u.s]=[l.rcx!=null?l.rcx:l.cx,l.rcy!=null?l.rcy:l.cy,x.u]; });
+    if(Object.keys(rid).length){ var im2=g.getImageData(0,0,MB.w,MB.h), d2=im2.data, ids2=MB.ids, W2=MB.w, cc={};
+      for(var j=0;j<ids2.length;j++){ var uu=rid[ids2[j]]; if(!uu) continue; if(((j%W2)+((j/W2)|0))%12<3){ var c2=cc[uu.col]||(cc[uu.col]=mbRgb(uu.col)); d2[j*4]=c2[0]; d2[j*4+1]=c2[1]; d2[j*4+2]=c2[2]; } }
+      g.putImageData(im2,0,0);
+      var fs2=Math.max(13,Math.round(MB.w/95)); g.font='800 '+fs2+'px Inter,"Nirmala UI","Noto Sans Telugu",Arial'; g.textAlign='center'; g.lineJoin='round';
+      Object.keys(cen).forEach(function(s){ var p=cen[s], t='URBAN: '+mbUrbName(p[2]).toUpperCase(); g.lineWidth=5; g.strokeStyle='rgba(255,255,255,.95)'; g.strokeText(t,p[0],p[1]-16); g.fillStyle=p[2].col; g.fillText(t,p[0],p[1]-16); }); g.textAlign='left'; }
+    if(leg) leg.innerHTML+='<div style="margin-top:4px"><b>Urban (LGD ULB coverage):</b> '+MB_ULB[MB.key].map(function(u){ return '<span style="white-space:nowrap;margin-right:10px"><i style="display:inline-block;width:12px;height:12px;border-radius:3px;background:repeating-linear-gradient(45deg,'+u.col+' 0 3px,#fff 3px 8px);border:1px solid '+u.col+';vertical-align:-1px"></i> '+esc(u.n)+(u.w?' ('+u.w+' wards)':'')+'</span>'; }).join('')+'<br>'+mbUrbNote()+'</div>';
+  }
+  if(MB.fix){ var f=MB.fix; Object.keys(f.seeds).forEach(function(k){ var p=f.seeds[k]; g.beginPath(); g.arc(p[0],p[1],7,0,7); g.fillStyle='#16a34a'; g.fill(); g.lineWidth=2; g.strokeStyle='#fff'; g.stroke(); });
+    if(f.kind!=='list'&&f.i<f.q.length){ var t=MB.labels[f.q[f.i]]; g.beginPath(); g.arc(t.cx,t.cy,30,0,7); g.lineWidth=4; g.strokeStyle='#ef4444'; g.stroke(); g.beginPath(); g.arc(t.cx,t.cy,44,0,7); g.lineWidth=2; g.strokeStyle='rgba(239,68,68,.5)'; g.stroke(); } }
+  mbLive();
+  $m('mbHint').textContent=MB.w+' x '+MB.h+' - '+'click a village here or tick it in the list - the PACS map is built on the right of the villages list.';
+}
+var MB_COL=['#f8c1d9','#93c5fd','#86efac','#fde68a','#c4b5fd','#fdba74','#99f6e4','#fecaca','#bfdbfe','#c7d2fe','#5eead4','#d8b4fe','#fcd34d','#cbd5e1'];
+function mbBuild(auto){
+  if(!MB.ids){ if(auto!==true) mbMsg('Open a map first.',true); return; }
+  var geo=mbVillageGeo(); if(!geo.length){ if(auto!==true) mbMsg('Tick the villages of the PACS first.',true); return; }
+  if(auto!==true&&$m('mbOutBox')){ $m('mbOutBox').style.display=''; if($m('mbPrevEmpty')) $m('mbPrevEmpty').style.display='none'; }
+  var al=mbAlloc(), W=MB.w, H=MB.h, ids=MB.ids, src=MB.vbAuto?mbFlatten(mbUnitIds(),mbGpIds(),MB_RSK.length>0):MB.px.data, fl=new Uint8Array(MB.labels.length+1), tint=new Array(MB.labels.length+1);
+  MB.labels.forEach(function(l,k){ var sg=mbSelOf(k); if(sg.length){ fl[k+1]=1; var cn=al.vmap[sg[0]]; tint[k+1]=cn&&cn.length?MB_COL[(cn[0]-1)%MB_COL.length]:null; } });
+  var ub=[]; MB.labels.forEach(function(l,k){ if(!fl[k+1]) return; var sg=mbSelOf(k); for(var q=0;q<sg.length;q++){ var ux=mbUrbOf(sg[q]); if(ux){ ub[k+1]=mbRgb(ux.u.col); break; } } });
+  var c=document.createElement('canvas'); c.width=W; c.height=H; var g=c.getContext('2d'), im=g.createImageData(W,H), d=im.data, x0=W,y0=H,x1=0,y1=0, i;
+  var rgb=function(h){ return [parseInt(h.substr(1,2),16),parseInt(h.substr(3,2),16),parseInt(h.substr(5,2),16)]; };
+  var tc=tint.map(function(t){ return t?rgb(t):null; });
+  var M=new Uint8Array(ids.length); for(i=0;i<ids.length;i++) M[i]=fl[ids[i]];
+  M=mbMorph(mbMorph(mbMorph(M,W,H,1),W,H,1),W,H,1); M=mbMorph(mbMorph(mbMorph(M,W,H,0),W,H,0),W,H,0);   // close: letters and thin lines inside the PACS area are not holes
+  (function(){ var nn=M.length, sv=new Uint8Array(nn); for(var q=0;q<nn;q++){ if(M[q]||sv[q]) continue; var cp=[q],ct=0,edge=false; sv[q]=1; while(ct<cp.length){ var p=cp[ct++], px=p%W, py=(p-px)/W; if(px===0||py===0||px===W-1||py===H-1) edge=true; var nb=[px>0?p-1:-1,px<W-1?p+1:-1,py>0?p-W:-1,py<H-1?p+W:-1]; for(var t=0;t<4;t++){ var m=nb[t]; if(m>=0&&!M[m]&&!sv[m]){ sv[m]=1; cp.push(m); } } }
+    if(!edge&&cp.length<2500) for(var u=0;u<cp.length;u++) M[cp[u]]=1; } })();   // small holes (letters, dots, a stray unselected speck) are part of the PACS area
+  var moved=false, shift=function(){return [0,0];};
+  (function(){ // compact layout: pieces that are far apart are slid towards the main piece (a gap of ~20 px is kept), so the PACS reads as one map
+    var nn=M.length, sv=new Uint8Array(nn), comps=[], q, cp, ct, p, px, py, nb, t, m, i2;
+    for(q=0;q<nn;q++){ if(!M[q]||sv[q]) continue; cp=[q]; ct=0; sv[q]=1; var bx0=W,by0=H,bx1=0,by1=0;
+      while(ct<cp.length){ p=cp[ct++]; px=p%W; py=(p-px)/W; if(px<bx0)bx0=px; if(px>bx1)bx1=px; if(py<by0)by0=py; if(py>by1)by1=py; nb=[px>0?p-1:-1,px<W-1?p+1:-1,py>0?p-W:-1,py<H-1?p+W:-1]; for(t=0;t<4;t++){ m=nb[t]; if(m>=0&&M[m]&&!sv[m]){ sv[m]=1; cp.push(m); } } }
+      if(cp.length>=300) comps.push({px:cp,x0:bx0,y0:by0,x1:bx1,y1:by1,dx:0,dy:0}); }
+    if(!comps.length) return; comps.sort(function(a,b){return b.px.length-a.px.length;});
+    var CS=4, gw=Math.ceil(W/CS), gh=Math.ceil(H/CS), R=2, occ=new Uint8Array(gw*gh);
+    var cellsOf=function(c){ var mk=new Uint8Array(gw*gh), out=[]; for(var u=0;u<c.px.length;u+=2){ var pp=c.px[u], cx=((pp%W)/CS)|0, cy=(((pp/W)|0)/CS)|0, id2=cy*gw+cx; if(!mk[id2]){ mk[id2]=1; out.push(cx,cy); } } return out; };
+    var place=function(c,cells,ox,oy){ for(var u=0;u<cells.length;u+=2){ var cx=cells[u]+ox, cy=cells[u+1]+oy; for(var yy=Math.max(0,cy-R);yy<=Math.min(gh-1,cy+R);yy++) for(var xx=Math.max(0,cx-R);xx<=Math.min(gw-1,cx+R);xx++) occ[yy*gw+xx]=1; } };
+    var hit=function(cells,ox,oy){ for(var u=0;u<cells.length;u+=2){ var cx=cells[u]+ox, cy=cells[u+1]+oy; if(cx<0||cy<0||cx>=gw||cy>=gh) return true; if(occ[cy*gw+cx]) return true; } return false; };
+    var U={x0:comps[0].x0,y0:comps[0].y0,x1:comps[0].x1,y1:comps[0].y1}; comps[0].cells=cellsOf(comps[0]); place(comps[0],comps[0].cells,0,0);
+    var rest=comps.slice(1); rest.forEach(function(c){ c.cells=cellsOf(c); });
+    while(rest.length){ var ucx=(U.x0+U.x1)/2, ucy=(U.y0+U.y1)/2, bi=0,bd=1e18; rest.forEach(function(c,ix){ var dd=Math.hypot((c.x0+c.x1)/2-ucx,(c.y0+c.y1)/2-ucy); if(dd<bd){ bd=dd; bi=ix; } });
+      var c=rest.splice(bi,1)[0], cx0=(c.x0+c.x1)/2, cy0=(c.y0+c.y1)/2, L=Math.hypot(ucx-cx0,ucy-cy0)||1, ux=(ucx-cx0)/L, uy=(ucy-cy0)/L, k=0, ox=0, oy=0;
+      if(!hit(c.cells,0,0)){ var steps=Math.floor(L/CS); for(k=1;k<=steps;k++){ var nx=Math.round(ux*k), ny=Math.round(uy*k); if(hit(c.cells,nx,ny)) break; ox=nx; oy=ny; } }
+      c.dx=ox*CS; c.dy=oy*CS; if(ox||oy) moved=true; place(c,c.cells,ox,oy);
+      U.x0=Math.min(U.x0,c.x0+c.dx); U.y0=Math.min(U.y0,c.y0+c.dy); U.x1=Math.max(U.x1,c.x1+c.dx); U.y1=Math.max(U.y1,c.y1+c.dy); }
+    // build the shifted picture
+    var ids2=new Uint16Array(ids), src2=new Uint8ClampedArray(src), M2=new Uint8Array(nn), cidx=new Uint8Array(nn);
+    comps.forEach(function(c,ci){ if(c.dx||c.dy) c.px.forEach(function(p){ ids2[p]=0; }); });
+    comps.forEach(function(c,ci){ c.px.forEach(function(p){ cidx[p]=ci+1; if(!(c.dx||c.dy)){ M2[p]=1; return; } var x=p%W+c.dx, y=((p/W)|0)+c.dy; if(x<0||y<0||x>=W||y>=H) return; var np=y*W+x; M2[np]=1; ids2[np]=ids[p]; src2[np*4]=src[p*4]; src2[np*4+1]=src[p*4+1]; src2[np*4+2]=src[p*4+2]; src2[np*4+3]=255; }); });
+    ids=ids2; src=src2; M=M2;
+    shift=function(x,y){ for(var r=0;r<=40;r+=4) for(var yy=y-r;yy<=y+r;yy+=4) for(var xx=x-r;xx<=x+r;xx+=4){ if(xx<0||yy<0||xx>=W||yy>=H) continue; var ci=cidx[yy*W+xx]; if(ci) return [comps[ci-1].dx,comps[ci-1].dy]; } return null; };
+  })();
+  for(i=0;i<ids.length;i++){ var id=ids[i], o=i*4;
+    if(M[i]&&!(id&&fl[id])){ d[o]=src[o]; d[o+1]=src[o+1]; d[o+2]=src[o+2]; d[o+3]=255; var px0=i%W, py0=(i/W)|0; if(px0<x0)x0=px0; if(px0>x1)x1=px0; if(py0<y0)y0=py0; if(py0>y1)y1=py0; }
+    else if(M[i]&&id&&fl[id]){ var t=MB.opt.tint?tc[id]:null; d[o]=t?src[o]*.72+t[0]*.28:src[o]; d[o+1]=t?src[o+1]*.72+t[1]*.28:src[o+1]; d[o+2]=t?src[o+2]*.72+t[2]*.28:src[o+2]; d[o+3]=255; var px=i%W, py=(i/W)|0; if(ub[id]&&(px+py)%10<2){ d[o]=ub[id][0]; d[o+1]=ub[id][1]; d[o+2]=ub[id][2]; } if(px<x0)x0=px; if(px>x1)x1=px; if(py<y0)y0=py; if(py>y1)y1=py; }
+    else if(MB.opt.faded&&id){ d[o]=src[o]*.12+225; d[o+1]=src[o+1]*.12+225; d[o+2]=src[o+2]*.12+225; d[o+3]=255; }
+    else { d[o]=d[o+1]=d[o+2]=255; d[o+3]=255; } }
+  for(var y=1;y<H-1;y++) for(var x=1;x<W-1;x++){ i=y*W+x; if(M[i]&&(!M[i-1]||!M[i+1]||!M[i-W]||!M[i+W])){ for(var dy=-1;dy<=1;dy++) for(var dx=-1;dx<=1;dx++){ var q=((y+dy)*W+x+dx)*4; d[q]=11; d[q+1]=42; d[q+2]=111; } } }
+  g.putImageData(im,0,0);
+  var m=14; x0=Math.max(0,x0-m); y0=Math.max(0,y0-m); x1=Math.min(W,x1+m); y1=Math.min(H,y1+m); var cw=x1-x0, ch=y1-y0, sc=Math.min(3,1500/cw), mw=Math.round(cw*sc), mh=Math.round(ch*sc);
+  // output page: header + map + constituency table
+  var outW=Math.max(mw+60,1120), hdr=96, rows=[], ctx0=document.createElement('canvas').getContext('2d'); ctx0.font='15px Inter,"Nirmala UI","Noto Sans Telugu",Arial';
+  var showTab=al.cons.length>0; var tabRows=al.cons.map(function(cn){ var txt=(cn.rsk?cn.rsk.replace(/ RSK/gi,'')+' RSK:  ':'')+cn.parts.map(function(p){ return dispName(p.v)+(mbGpName(p.v)?' ['+mbGpName(p.v)+']':''); }).join(', '), lines=[], cur=''; txt.split(' ').forEach(function(w){ var t2=cur?cur+' '+w:w; if(ctx0.measureText(t2).width>outW-340&&cur){ lines.push(cur); cur=w; } else cur=t2; }); lines.push(cur); return {no:cn.no,lines:lines,total:cn.total}; });
+  var tabH=showTab?60+tabRows.reduce(function(a,r){return a+Math.max(34,r.lines.length*20+14);},0)+40:0, outH=hdr+mh+50+tabH+40;
+  var o=$m('mbOut'); o.width=outW; o.height=outH; var og=o.getContext('2d'); og.fillStyle='#fff'; og.fillRect(0,0,outW,outH);
+  var gr=og.createLinearGradient(0,0,outW,0); gr.addColorStop(0,'#0a7d36'); gr.addColorStop(1,'#0b2a6f'); og.fillStyle=gr; og.fillRect(0,0,outW,hdr);
+  og.fillStyle='#FF9933'; og.fillRect(0,0,outW/3,6); og.fillStyle='#fff'; og.fillRect(outW/3,0,outW/3,6); og.fillStyle='#138808'; og.fillRect(2*outW/3,0,outW/3,6);
+  og.fillStyle='#fff'; og.font='800 28px Inter,"Nirmala UI","Noto Sans Telugu",Arial'; og.fillText((MB.pacs||'PACS')+' - Village Map',30,50); og.font='500 16px Inter,"Nirmala UI","Noto Sans Telugu",Arial'; og.fillStyle='rgba(255,255,255,.9)';
+  og.fillText(MB.name+' Mandal • SPSR Nellore District • '+geo.length+' villages'+(showTab?' • '+al.cons.length+' numbered units (automatic order clockwise from '+(MB.startDir||'NE')+')':'')+(moved?' • detached villages shown closer':''),30,78);
+  var mx=Math.round((outW-mw)/2), my=hdr+14; og.imageSmoothingQuality='high'; og.drawImage(c,x0,y0,cw,ch,mx,my,mw,mh);
+  og.strokeStyle='#cbd5e1'; og.lineWidth=1; og.strokeRect(mx,my,mw,mh);
+  // village names (re-written clearly, the printed ones are tiny) with the RSK number, the RSK and the Gram Panchayat
+  (function(){ var placed=[], fs=Math.max(14,Math.min(20,Math.round(sc*7+6))), gfs=Math.max(10,fs-4), drawn={}, FF='Inter,"Nirmala UI","Noto Sans Telugu",Arial';
+    og.textBaseline='alphabetic';
+    var items=[]; geo.forEach(function(gv){ var cn=al.vmap[gv.name], num=cn&&cn.length?cn.join(','):'', rk=mbRskOf(gv.name), gp=mbGpName(gv.name), ux=mbUrbOf(gv.name); gv.ks.forEach(function(k){ var l=MB.labels[k]; if(!(l.area>0)) return; var sh=shift(l.cx,l.cy)||shift(l.rcx,l.rcy); if(!sh) return; var onLab=!!shift(l.cx,l.cy); items.push({lid:k+1,rk:rk,vn:dispName(gv.name),gpl:gp,extra:[rk?'RSK: '+rk.replace(/ RSK$/i,''):'',ux?'Urban: '+mbUrbName(ux.u)+(ux.part?' (part)':''):gp?'GP: '+gp:''].filter(Boolean),name:dispName(gv.name),num:num,col:cn&&cn.length?MB_COL[(cn[0]-1)%MB_COL.length]:'#0b2a6f',x:mx+((onLab?l.cx:l.rcx)+sh[0]-x0)*sc,y:my+((onLab?l.cy:l.rcy)+sh[1]-y0)*sc,area:l.area,bw:l.w*sc,bh:l.h*sc}); }); });
+    items.sort(function(a,b){return b.area-a.area;});
+    // the villages of one RSK are shown together: ONE pill (RSK name + number + its villages); far-away pieces of the same RSK only get the number
+    var grouped=[], byRk={}; items.forEach(function(it){ if(!it.rk){ grouped.push(it); return; } (byRk[it.rk]=byRk[it.rk]||[]).push(it); });
+    var adj=Object.keys(byRk).length?mbAdjPairs(MB.ids,MB.w):{};
+    Object.keys(byRk).forEach(function(k){ var g=byRk[k], base=k.replace(/ RSK$/i,''), par=g.map(function(_,i){return i;}), f=function(x){ while(par[x]!==x){ par[x]=par[par[x]]; x=par[x]; } return x; }, i, j;
+      for(i=0;i<g.length;i++) for(j=i+1;j<g.length;j++) if(adj[g[i].lid+','+g[j].lid]) par[f(i)]=f(j);   // villages of the RSK that touch each other are one area
+      var comps={}; g.forEach(function(x,ix){ (comps[f(ix)]=comps[f(ix)]||[]).push(x); });
+      Object.keys(comps).forEach(function(c){ var cg=comps[c], main=cg[0], vns=[], gps=[]; cg.forEach(function(x){ if(vns.indexOf(x.vn)<0) vns.push(x.vn); if(x.gpl&&gps.indexOf(x.gpl)<0) gps.push(x.gpl); });
+        var m=Object.assign({},main); m.name=mbRskLabel(k); m.extra=[]; if(vns.length>1||vns[0]!==base) m.extra.push('Villages: '+vns.join(', ')); if(gps.length) m.extra.push('GP: '+gps.join(', ')); var hh=(MB._rmHam||{})[k]; if(hh&&hh.length) m.extra.push('Hamlets: '+hh.map(function(x){ return x.n+' (of '+x.p+')'; }).join(', ')); grouped.push(m); }); });
+    items=grouped;
+    items.forEach(function(it){ if(it.tiny){ var r0=Math.max(12,7+it.num.length*4.5); og.beginPath(); og.arc(it.x,it.y,r0,0,7); og.fillStyle=it.col; og.fill(); og.lineWidth=2.5; og.strokeStyle='#fff'; og.stroke(); og.fillStyle='#fff'; og.font='800 '+(it.num.length>2?fs-3:fs)+'px '+FF; og.textAlign='center'; og.fillText(it.num,it.x,it.y+fs*.35); og.textAlign='left'; return; } var key=it.name, dup=false; (drawn[key]=drawn[key]||[]).forEach(function(p){ if(Math.hypot(p[0]-it.x,p[1]-it.y)<90*sc) dup=true; }); if(dup) return; drawn[key].push([it.x,it.y]);
+      og.font='700 '+fs+'px '+FF; var tw=og.measureText(it.name).width; og.font='600 '+gfs+'px '+FF; it.extra.forEach(function(t){ tw=Math.max(tw,og.measureText(t).width); });
+      var r=it.num?Math.max(12,7+it.num.length*4.5):0, pw0=tw+16+(it.num?2*r+6:0), pw=Math.max(pw0,Math.min(it.bw+10,pw0+36)), blockH=fs+it.extra.length*(gfs+3), ph=Math.max(fs+10+it.extra.length*(gfs+3),2*r+6), best=null;
+      [0,1,-1,2,-2,3,-3].some(function(m){ var yy=it.y-ph/2+m*(ph+2), xx=it.x-pw/2; var ok=true; for(var q=0;q<placed.length;q++){ var P=placed[q]; if(xx<P[0]+P[2]&&xx+pw>P[0]&&yy<P[1]+P[3]&&yy+ph>P[1]){ ok=false; break; } } if(ok){ best=[xx,yy]; return true; } return false; });
+      if(!best) best=[it.x-pw/2,it.y-ph/2]; placed.push([best[0],best[1],pw,ph]);
+      og.fillStyle='rgba(255,255,255,.92)'; og.strokeStyle='rgba(11,42,111,.55)'; og.lineWidth=1.5; og.beginPath(); if(og.roundRect) og.roundRect(best[0],best[1],pw,ph,Math.min(ph/2,22)); else og.rect(best[0],best[1],pw,ph); og.fill(); og.stroke();
+      var tx=best[0]+(pw-(tw+(it.num?2*r+6:0)))/2; if(it.num){ og.beginPath(); og.arc(tx+r,best[1]+ph/2,r,0,7); og.fillStyle=it.col; og.fill(); og.fillStyle='#fff'; og.font='800 '+(it.num.length>2?fs-3:fs)+'px '+FF; og.textAlign='center'; og.fillText(it.num,tx+r,best[1]+ph/2+fs*.35); og.textAlign='left'; tx=tx+2*r+6; }
+      var by0=best[1]+(ph-blockH)/2+fs*.85; og.font='700 '+fs+'px '+FF; og.fillStyle='#0f172a'; og.fillText(it.name,tx,by0);
+      og.font='600 '+gfs+'px '+FF; it.extra.forEach(function(t,i){ og.fillStyle=i===0&&/^RSK/.test(t)?'#b45309':'#0f766e'; og.fillText(t,tx,by0+(i+1)*(gfs+3)); }); }); })();
+  if(MB.vbAuto){ var lgY=my+mh+22, lgX=30, FFL='Inter,"Nirmala UI","Noto Sans Telugu",Arial'; og.font='600 13px '+FFL; og.textAlign='left';
+    [['Village boundary','#46507a',1.5,0],['Gram Panchayat boundary','#0f766e',3,0],['RSK boundary','#0b2a6f',5,MB_RSK.length>0?1:2]].forEach(function(L){ if(L[3]===2) return; og.strokeStyle=L[1]; og.lineWidth=L[2]; og.beginPath(); og.moveTo(lgX,lgY); og.lineTo(lgX+34,lgY); og.stroke(); og.fillStyle='#334155'; og.fillText(L[0],lgX+42,lgY+4); lgX+=42+og.measureText(L[0]).width+28; });
+    var usd={}; geo.forEach(function(gv){ var x=mbUrbOf(gv.name); if(x) usd[x.u.s]=x.u; });
+    Object.keys(usd).forEach(function(s){ var u=usd[s], t='Urban: '+u.n+(u.w?' ('+u.w+' wards)':''); og.save(); og.beginPath(); og.rect(lgX,lgY-8,34,16); og.clip(); og.strokeStyle=u.col; og.lineWidth=2; for(var hx=-16;hx<34;hx+=6){ og.beginPath(); og.moveTo(lgX+hx,lgY+8); og.lineTo(lgX+hx+16,lgY-8); og.stroke(); } og.restore(); og.strokeStyle=u.col; og.lineWidth=1; og.strokeRect(lgX,lgY-8,34,16); og.fillStyle='#334155'; og.fillText(t,lgX+42,lgY+4); lgX+=42+og.measureText(t).width+28; }); }
+  og.fillStyle='#0b2a6f'; og.font='800 20px Inter,"Nirmala UI","Noto Sans Telugu",Arial'; og.fillText('N',outW-40,my+26); og.beginPath(); og.moveTo(outW-33,my+34); og.lineTo(outW-41,my+58); og.lineTo(outW-25,my+58); og.closePath(); og.fill();
+  if(showTab){ var ty=my+mh+50; og.fillStyle='#0b2a6f'; og.font='800 18px Inter,"Nirmala UI","Noto Sans Telugu",Arial'; og.fillText('RSK wise Map - villages'+(al.unit?(al.manual?'':' (voters not entered - villages shared equally)'):''),30,ty); ty+=14; var tabTop=ty;
+    og.fillStyle='#e5f4ea'; og.fillRect(30,ty,outW-60,32); og.fillStyle='#0b2a6f'; og.font='800 14px Inter,"Nirmala UI","Noto Sans Telugu",Arial'; og.fillText('No.',44,ty+21); og.fillText('RSK / Villages [Gram Panchayat]',110,ty+21); og.textAlign='right'; og.fillText(al.unit?'Villages':'Voters',outW-44,ty+21); og.textAlign='left'; ty+=32;
+    tabRows.forEach(function(r,ri){ var rh=Math.max(34,r.lines.length*20+14); if(ri%2){ og.fillStyle='#f6faf7'; og.fillRect(30,ty,outW-60,rh); } og.beginPath(); og.arc(54,ty+rh/2,13,0,7); og.fillStyle=MB_COL[(r.no-1)%MB_COL.length]; og.fill(); og.fillStyle='#fff'; og.font='800 14px Inter,"Nirmala UI","Noto Sans Telugu",Arial'; og.textAlign='center'; og.fillText(r.no,54,ty+rh/2+5); og.textAlign='left';
+      og.fillStyle='#0f172a'; og.font='15px Inter,"Nirmala UI","Noto Sans Telugu",Arial'; r.lines.forEach(function(ln,li){ og.fillText(ln,110,ty+22+li*20); }); og.textAlign='right'; og.font='800 15px Inter,"Nirmala UI","Noto Sans Telugu",Arial'; og.fillText(al.unit?String(al.cons[ri].parts.length):String(r.total),outW-44,ty+22); og.textAlign='left'; ty+=rh; });
+    og.strokeStyle='#cbd5e1'; og.strokeRect(30,tabTop,outW-60,ty-tabTop); og.fillStyle='#475569'; og.font='13px Inter,"Nirmala UI","Noto Sans Telugu",Arial'; og.fillText('Total '+(al.unit?geo.length+' villages':al.total+' voters'),30,ty+24); }
+ 
+  MB.alloc=al; $m('mbOutCard').style.display=''; if(auto!==true) mbMsg('PACS map refreshed.');
+}
+function mbMajority(cand,sY,sB,sR,W){   // the colour most of the label box has is the village colour (letters and a bit of the next village are the minority)
+  var best=null,bc=0; for(var i=0;i<cand.length;i+=Math.max(1,cand.length/40|0)){ var j=cand[i][1]*W+cand[i][0],c=0; for(var k=0;k<cand.length;k++){ var q=cand[k][1]*W+cand[k][0]; if(Math.abs(sY[q]-sY[j])<28&&Math.abs(sB[q]-sB[j])<10&&Math.abs(sR[q]-sR[j])<10) c++; } if(c>bc){ bc=c; best=j; } }
+  if(best===null) return cand; var out=cand.filter(function(c){ var q=c[1]*W+c[0]; return Math.abs(sY[q]-sY[best])<28&&Math.abs(sB[q]-sB[best])<10&&Math.abs(sR[q]-sR[best])<10; }); return out.length?out:cand;
+}
+/* Survey of India maps: the printed names are replaced by our own, so every village is painted in its flat colour (text removed) and the village boundaries are drawn again */
+function mbAdjPairs(ids,W){ var o={}, n=ids.length, i, a, r, d; for(i=0;i<n-W-1;i++){ a=ids[i]; if(!a) continue; r=ids[i+1]; d=ids[i+W]; if(r&&r!==a){ o[a+','+r]=1; o[r+','+a]=1; } if(d&&d!==a){ o[a+','+d]=1; o[d+','+a]=1; } } return o; }
+function mbUnitIds(){   // for every region id: the RSK it belongs to (only villages that are ticked and have an RSK), else ''
+  var U=[''], k; for(k=0;k<MB.labels.length;k++){ var r='', sg=mbSelOf(k); for(var q=0;q<sg.length&&!r;q++) r=mbRskOf(sg[q]); U.push(r||''); } return U;
+}
+function mbGpIds(){   // region id -> its main Gram Panchayat (index), -1 when unknown
+  var gi=mbGpInfo(), G=[-1], k; for(k=0;k<MB.labels.length;k++){ var l=MB.labels[k], x=l.lg&&gi[l.lg]; G.push(x?x.i:-1); } return G;
+}
+function mbFlatten(U,G,haveRsk){
+  var W=MB.w,H=MB.h,ids=MB.ids,d=MB.px.data,n=ids.length,K=MB.labels.length+1,sr=new Float64Array(K),sg=new Float64Array(K),sb=new Float64Array(K),sc=new Float64Array(K),i;
+  for(i=0;i<n;i++){ var id=ids[i]; if(!id) continue; var y=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2]; if(y>175){ sr[id]+=d[i*4]; sg[id]+=d[i*4+1]; sb[id]+=d[i*4+2]; sc[id]++; } }
+  var col=[], big={}, k; for(k=1;k<K;k++){ if(!sc[k]){ col[k]=null; continue; } col[k]=[sr[k]/sc[k],sg[k]/sc[k],sb[k]/sc[k]]; var u=U&&U[k]; if(u&&(!(u in big)||sc[k]>sc[big[u]])) big[u]=k; }
+  for(k=1;k<K;k++){ var u2=U&&U[k]; if(u2&&col[k]) col[k]=col[big[u2]]; }   // the villages of one RSK get one colour
+  var o=new Uint8ClampedArray(d);
+  for(i=0;i<n;i++){ var id2=ids[i], c=id2&&col[id2]; if(!c) continue; o[i*4]=c[0]; o[i*4+1]=c[1]; o[i*4+2]=c[2]; }
+  /* three kinds of lines: village boundary (thin), Gram Panchayat boundary (teal, medium), RSK boundary (navy, thick) - so the villages and GPs inside an RSK stay visible */
+  var kind=function(a,b){ if(haveRsk&&!(U&&U[a]&&U[a]===U[b])) return 3; if(G&&G[a]>=0&&G[b]>=0&&G[a]!==G[b]) return 2; return 1; };
+  var T=new Uint8Array(n), mark=function(p,t){ if(T[p]<t) T[p]=t; };
+  for(var y2=1;y2<H-1;y2++) for(var x=1;x<W-1;x++){ i=y2*W+x; var a=ids[i]; if(!a) continue; var r1=ids[i+1], r2=ids[i+W];
+    if(r1&&r1!==a){ var t1=kind(a,r1); mark(i,t1); mark(i+1,t1); if(t1>1){ mark(i-1,t1); mark(i-W,t1); } if(t1>2){ mark(i+W,t1); mark(i-2,t1); mark(i+2,t1); mark(i-2*W,t1); mark(i+2*W,t1); } }
+    if(r2&&r2!==a){ var t2=kind(a,r2); mark(i,t2); mark(i+W,t2); if(t2>1){ mark(i-W,t2); mark(i+1,t2); } if(t2>2){ mark(i-2*W,t2); mark(i+2*W,t2); mark(i-W-1,t2); mark(i-W+1,t2); mark(i+W-1,t2); mark(i+W+1,t2); } } }
+  for(i=0;i<n;i++){ var t=T[i]; if(!t) continue; if(t===3){ o[i*4]=17; o[i*4+1]=24; o[i*4+2]=39; } else if(t===2){ o[i*4]=0; o[i*4+1]=92; o[i*4+2]=83; } else { o[i*4]=55; o[i*4+1]=65; o[i*4+2]=81; } }
+  return o;
+}
+function mbMorph(m,W,H,dil){   // 4-neighbour dilate (1) or erode (0)
+  var o=new Uint8Array(m.length), n=m.length;
+  for(var y=1;y<H-1;y++) for(var x=1;x<W-1;x++){ var i=y*W+x; o[i]=dil?(m[i]|m[i-1]|m[i+1]|m[i-W]|m[i+W]):(m[i]&m[i-1]&m[i+1]&m[i-W]&m[i+W]); }
+  return o;
+}
+function mbCsv(){
+  var al=MB.alloc; if(!al||!al.cons.length){ mbMsg('Build the map first.',true); return; } var q=function(x){return '"'+String(x).replace(/"/g,'""')+'"';};
+  var rows=[['No.','RSK','Villages','Gram Panchayat','Urban','No. of villages']].concat(al.cons.map(function(c){ var gps=[], ub=[];
+    c.parts.forEach(function(p){ var g=mbGpName(p.v); if(g&&gps.indexOf(g)<0) gps.push(g); var u=mbUrbOf(p.v); if(u&&ub.indexOf(u.u.s)<0) ub.push(u.u.s); });
+    return [c.no,c.rsk||'',c.parts.map(function(p){return dispName(p.v);}).join('; '),gps.join('; '),ub.join('; '),c.parts.length]; }));
+  rows.push(['','','','','Total',al.cons.reduce(function(a,c){return a+c.parts.length;},0)]);
+  var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(function(r){return r.map(q).join(',');}).join('\r\n')],{type:'text/csv;charset=utf-8'})); a.download=(MB.pacs||'PACS').replace(/[^\w ]+/g,'')+' - RSK wise.csv'; document.body.appendChild(a); a.click(); a.remove();
+}
+</script>

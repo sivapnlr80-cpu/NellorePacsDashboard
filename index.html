@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0b7a3b">
+  <meta name="description" content="SPSR Nellore PACS mobile progress dashboard">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+  <title>SPSR Nellore PACS Dashboard</title>
+</head>
+<body>
+  <header class="app-header">
+    <div class="tricolour" aria-hidden="true"></div>
+    <img src="assets/sahakar-brand.png" alt="Sahakar - Connecting Cooperatives">
+    <div class="header-copy">
+      <h1><span>COOPERATION DEPARTMENT</span>SPSR NELLORE DISTRICT</h1>
+      <p>PACS DAILY REPORT • CONSOLIDATION • MONITOR • REVIEW</p>
+    </div>
+    <button id="installButton" class="icon-button" type="button" hidden aria-label="Install app">＋</button>
+  </header>
+
+  <main>
+    <section class="report-bar dashboard-only">
+      <div>
+        <span id="connectionStatus" class="status">Connecting…</span>
+        <strong id="reportDate">Latest report</strong>
+      </div>
+      <div class="report-actions">
+        <label class="date-control">
+          <span>Date</span>
+          <input id="reportDateInput" type="date">
+        </label>
+        <button id="refreshButton" class="refresh" type="button" aria-label="Refresh dashboard">↻</button>
+      </div>
+    </section>
+
+    <p id="message" class="message" role="status" hidden></p>
+    <button id="notificationButton" class="notification-button dashboard-only" type="button">
+      🔔 Enable 6:30 PM daily notification
+    </button>
+
+    <section class="summary-grid dashboard-only" aria-label="District summary">
+      <article class="summary-card green" data-action="all" role="button" tabindex="0" aria-label="Show all PACS">
+        <span>Reported PACS</span>
+        <strong id="reportedValue">—</strong>
+        <small id="reportedDetail">of 71 PACS</small>
+        <div class="meter"><i id="reportedMeter"></i></div>
+      </article>
+      <article class="summary-card blue" data-action="ekyc" role="button" tabindex="0" aria-label="Show PACS by e-KYC completion">
+        <span>e-KYC completed</span>
+        <strong id="ekycValue">—</strong>
+        <small id="ekycDetail">members completed</small>
+        <div class="meter"><i id="ekycMeter"></i></div>
+      </article>
+      <article class="summary-card amber" data-action="eligible" role="button" tabindex="0" aria-label="Show PACS by eligible members">
+        <span>Eligible members</span>
+        <strong id="eligibleValue">—</strong>
+        <small id="eligibleDetail">of total members</small>
+        <div class="meter"><i id="eligibleMeter"></i></div>
+      </article>
+      <article class="summary-card red" data-action="pending" role="button" tabindex="0" aria-label="Show pending PACS">
+        <span>Pending PACS</span>
+        <strong id="pendingValue">—</strong>
+        <small id="pendingDetail">reports pending</small>
+        <a id="pendingLink" href="#pacsSection">View pending</a>
+      </article>
+    </section>
+
+    <section class="panel snapshot-panel dashboard-only">
+      <div class="section-heading">
+        <div>
+          <span>VOTERS &amp; e-KYC PROGRESS</span>
+        </div>
+        <button id="snapshotShare" class="snapshot-button" type="button">↗ Share</button>
+      </div>
+      <canvas id="snapshotCanvas" width="1080" height="1500" aria-label="Voter and e-KYC progress snapshot for WhatsApp"></canvas>
+      <div class="snapshot-actions">
+        <button id="snapshotDownload" type="button">Download image</button>
+        <span id="snapshotMessage" role="status"></span>
+      </div>
+    </section>
+
+    <section class="panel division-comparison dashboard-only">
+      <div class="section-heading">
+        <div>
+          <span>DIVISION COMPARISON</span>
+          <h2>Nellore vs Kavali</h2>
+        </div>
+      </div>
+      <div id="divisionComparison" class="division-comparison-grid"></div>
+    </section>
+
+    <section class="panel trend-panel dashboard-only">
+      <div class="section-heading">
+        <div>
+          <span>LAST REPORTING DAYS</span>
+          <h2>e-KYC progress</h2>
+        </div>
+        <strong id="trendChange">—</strong>
+      </div>
+      <div id="trendChart" class="trend-chart" aria-label="e-KYC progress trend"></div>
+    </section>
+
+    <section id="pacsSection" class="panel pending-only" hidden>
+      <div class="section-heading">
+        <div>
+          <span>PACS PERFORMANCE</span>
+          <h2 id="listTitle">All PACS</h2>
+        </div>
+        <select id="sortSelect" aria-label="Sort PACS">
+          <option value="low">Lowest first</option>
+          <option value="high">Highest first</option>
+          <option value="name">Name A–Z</option>
+        </select>
+      </div>
+      <div class="filters" role="group" aria-label="Filter PACS">
+        <button class="filter active" type="button" data-filter="all">All</button>
+        <button class="filter" type="button" data-filter="pending">Pending</button>
+        <button class="filter" type="button" data-filter="Nellore">Nellore</button>
+        <button class="filter" type="button" data-filter="Kavali">Kavali</button>
+      </div>
+      <label class="search">
+        <span>⌕</span>
+        <input id="searchInput" type="search" placeholder="Search PACS name">
+      </label>
+      <div id="pacsList" class="pacs-list">
+        <div class="loading-skeleton"></div>
+        <div class="loading-skeleton"></div>
+        <div class="loading-skeleton"></div>
+      </div>
+    </section>
+
+    <section id="operationsSection" class="panel operations-panel" hidden>
+      <div class="section-heading">
+        <div>
+          <span>OPERATIONS</span>
+          <h2 id="operationsTitle">EOD</h2>
+        </div>
+        <button id="operationsRefresh" class="snapshot-button" type="button">↻ Refresh</button>
+      </div>
+      <div id="eodKpis" class="eod-kpis" hidden aria-label="EOD status summary">
+        <button type="button" data-bucket="current"><span>Up to date</span><strong id="eodCurrent">—</strong></button>
+        <button type="button" data-bucket="1-5"><span>1–5 days</span><strong id="eodOneFive">—</strong></button>
+        <button type="button" data-bucket="6-10"><span>6–10 days</span><strong id="eodSixThirty">—</strong></button>
+        <button type="button" data-bucket="30+"><span>Over 30 days</span><strong id="eodOverThirty">—</strong></button>
+      </div>
+      <p id="operationsStatus" class="data-status">Loading data…</p>
+      <div class="mobile-table-wrap">
+        <table id="operationsTable"></table>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button type="button" data-nav="top" class="active">▦<span>Dashboard</span></button>
+    <button type="button" data-nav="pending">!<span>Pending</span></button>
+    <button type="button" data-nav="eod">⚑<span>EOD</span></button>
+    <button type="button" data-nav="tickets">▤<span>Tickets</span></button>
+  </nav>
+
+  <template id="pacsTemplate">
+    <article class="pacs-card">
+      <div class="pacs-top">
+        <div>
+          <h3></h3>
+          <span class="division"></span>
+        </div>
+        <strong class="percent"></strong>
+      </div>
+      <div class="pacs-meter"><i></i></div>
+      <div class="pacs-stats"><span></span><span></span><span></span></div>
+    </article>
+  </template>
+  <script src="app.js"></script>
+</body>
+</html>
