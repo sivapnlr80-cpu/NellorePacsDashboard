@@ -359,6 +359,23 @@ function updateNotificationButton() {
   $("notificationButton").classList.toggle("enabled", enabled);
 }
 
+function trackNavigationViewport() {
+  const nav = document.querySelector(".bottom-nav");
+  const viewport = window.visualViewport;
+  if (!viewport || !nav) return;
+  const update = () => {
+    nav.classList.add("zoom-tracked");
+    nav.style.left = `${viewport.offsetLeft}px`;
+    nav.style.top = `${viewport.offsetTop + viewport.height}px`;
+    nav.style.width = `${viewport.width}px`;
+    nav.style.transform = "translateY(-100%)";
+    document.body.style.setProperty("--nav-height", `${nav.offsetHeight}px`);
+  };
+  viewport.addEventListener("resize", update);
+  viewport.addEventListener("scroll", update);
+  update();
+}
+
 async function enableBackgroundCapability() {
   let background = "running";
   try {
@@ -831,6 +848,7 @@ function init() {
     }
   });
   updateNotificationButton();
+  trackNavigationViewport();
   $("pendingInline").hidden = true;
   showScreen("dashboard");
 
