@@ -44,31 +44,42 @@
       🔔 Enable 6:30 PM daily notification
     </button>
 
-    <section class="summary-grid dashboard-only" aria-label="District summary">
-      <article class="summary-card green" data-action="all" role="button" tabindex="0" aria-label="Show all PACS">
-        <span>Reported PACS</span>
-        <strong id="reportedValue">—</strong>
-        <small id="reportedDetail">of 71 PACS</small>
-        <div class="meter"><i id="reportedMeter"></i></div>
-      </article>
-      <article class="summary-card blue" data-action="ekyc" role="button" tabindex="0" aria-label="Show PACS by e-KYC completion">
+    <section class="summary-grid dashboard-only" aria-label="Dashboard KPIs">
+      <article class="summary-card blue" data-action="ekyc" role="button" tabindex="0" aria-label="Open e-KYC dashboard">
         <span>e-KYC completed</span>
         <strong id="ekycValue">—</strong>
         <small id="ekycDetail">members completed</small>
         <div class="meter"><i id="ekycMeter"></i></div>
       </article>
-      <article class="summary-card amber" data-action="eligible" role="button" tabindex="0" aria-label="Show PACS by eligible members">
-        <span>Eligible members</span>
-        <strong id="eligibleValue">—</strong>
-        <small id="eligibleDetail">of total members</small>
-        <div class="meter"><i id="eligibleMeter"></i></div>
+      <article class="summary-card green" data-action="eod" role="button" tabindex="0" aria-label="Open EOD dashboard">
+        <span>EOD up to date</span>
+        <strong id="eodDashboardValue">—</strong>
+        <small id="eodDashboardDetail">PACS with zero pending days</small>
+        <div class="meter"><i id="eodDashboardMeter"></i></div>
       </article>
-      <article class="summary-card red" data-action="pending" role="button" tabindex="0" aria-label="Show pending PACS">
-        <span>Pending PACS</span>
-        <strong id="pendingValue">—</strong>
-        <small id="pendingDetail">reports pending</small>
-        <a id="pendingLink" href="#pacsSection">View pending</a>
+      <article class="summary-card amber" data-action="audit" role="button" tabindex="0" aria-label="View audit KPI">
+        <span>Audit completed</span>
+        <strong id="auditDashboardValue">—</strong>
+        <small id="auditDashboardDetail">PACS audit records</small>
+        <div class="meter"><i id="auditDashboardMeter"></i></div>
       </article>
+      <article class="summary-card red" data-action="tickets" role="button" tabindex="0" aria-label="Open Tickets dashboard">
+        <span>Open tickets</span>
+        <strong id="ticketsDashboardValue">—</strong>
+        <small id="ticketsDashboardDetail">ticket records</small>
+        <div class="meter"><i id="ticketsDashboardMeter"></i></div>
+      </article>
+    </section>
+    <button id="pendingLink" class="pending-trigger dashboard-only" type="button" aria-expanded="false">
+      <span>Pending eKYC uploads</span><strong id="pendingValue">—</strong>
+      <small id="pendingDetail"></small><b>View division-wise list ↓</b>
+    </button>
+    <section id="pendingInline" class="panel dashboard-only" hidden>
+      <div class="section-heading">
+        <div><span>PENDING UPLOADS</span><h2 id="pendingInlineTitle">Division-wise PACS</h2></div>
+        <button id="pendingClose" class="snapshot-button" type="button">Close</button>
+      </div>
+      <div id="pendingInlineList" class="pacs-list"></div>
     </section>
 
     <section class="panel snapshot-panel dashboard-only">
@@ -87,26 +98,12 @@
 
     <section class="panel division-comparison dashboard-only">
       <div class="section-heading">
-        <div>
-          <span>DIVISION COMPARISON</span>
-          <h2>Nellore vs Kavali</h2>
-        </div>
+        <div><span>DIVISION COMPARISON</span><h2>Nellore vs Kavali</h2></div>
       </div>
       <div id="divisionComparison" class="division-comparison-grid"></div>
     </section>
 
-    <section class="panel trend-panel dashboard-only">
-      <div class="section-heading">
-        <div>
-          <span>LAST REPORTING DAYS</span>
-          <h2>e-KYC progress</h2>
-        </div>
-        <strong id="trendChange">—</strong>
-      </div>
-      <div id="trendChart" class="trend-chart" aria-label="e-KYC progress trend"></div>
-    </section>
-
-    <section id="pacsSection" class="panel pending-only" hidden>
+    <section id="pacsSection" class="panel ekyc-only" hidden>
       <div class="section-heading">
         <div>
           <span>PACS PERFORMANCE</span>
@@ -158,7 +155,7 @@
 
   <nav class="bottom-nav">
     <button type="button" data-nav="top" class="active">▦<span>Dashboard</span></button>
-    <button type="button" data-nav="pending">!<span>Pending</span></button>
+    <button type="button" data-nav="ekyc">✓<span>eKYC</span></button>
     <button type="button" data-nav="eod">⚑<span>EOD</span></button>
     <button type="button" data-nav="tickets">▤<span>Tickets</span></button>
   </nav>

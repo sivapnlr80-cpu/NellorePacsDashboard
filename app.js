@@ -111,23 +111,34 @@ function totals() {
 function renderSummary() {
   const dash = state.payload.dashboard;
   const sum = totals();
-  const reportedPct = percentage(sum.reported, sum.n);
   const ekycPct = percentage(sum.ekyc, sum.total);
-  const eligiblePct = percentage(sum.eligible, sum.total);
   $("reportDate").textContent = `As on ${dash.date}`;
   const [day, month, year] = dash.date.split("-");
   $("reportDateInput").value = `${year}-${month}-${day}`;
-  $("reportedValue").textContent = `${sum.reported} / ${sum.n}`;
-  $("reportedDetail").textContent = `${reportedPct}% reporting complete`;
-  $("reportedMeter").style.width = `${reportedPct}%`;
   $("ekycValue").textContent = `${ekycPct}%`;
   $("ekycDetail").textContent = `${formatNumber(sum.ekyc)} of ${formatNumber(sum.total)}`;
   $("ekycMeter").style.width = `${Math.min(ekycPct, 100)}%`;
-  $("eligibleValue").textContent = `${eligiblePct}%`;
-  $("eligibleDetail").textContent = `${formatNumber(sum.eligible)} eligible members`;
-  $("eligibleMeter").style.width = `${Math.min(eligiblePct, 100)}%`;
   $("pendingValue").textContent = sum.n - sum.reported;
   $("pendingDetail").textContent = `${dash.div.Nellore.n - dash.div.Nellore.reported} Nellore · ${dash.div.Kavali.n - dash.div.Kavali.reported} Kavali`;
+}
+
+function renderPendingInline() {
+  const list = $("pendingInlineList");
+  const pending = state.payload.dashboard.rows.filter(row => !row.v)
+    .sort((a, b) => a.div.localeCompare(b.div) || a.name.localeCompare(b.name));
+  $("pendingInlineTitle").textContent = `${pending.length} pending PACS`;
+  list.innerHTML = "";
+  let previous = "";
+  pending.forEach(row => {
+    if (row.div !== previous) {
+      const count = pending.filter(item => item.div === row.div).length;
+      list.insertAdjacentHTML("beforeend",
+        `<div class="division-heading"><span>${escapeHtml(row.div)} Division</span><b>${count} pending</b></div>`);
+      previous = row.div;
+    }
+    list.insertAdjacentHTML("beforeend",
+      `<article class="pacs-card name-only"><h3>${escapeHtml(row.name)}</h3></article>`);
+  });
 }
 
 function renderDivisionComparison() {
@@ -137,15 +148,18 @@ function renderDivisionComparison() {
     const total = division.v[0] + division.v[1];
     const eligible = division.v[2] + division.v[3];
     const ekyc = division.v[4] + division.v[5];
+    const ineligible = division.v.slice(6, 14).reduce((sum, value) => sum + value, 0);
+    const pending = Math.max(0, total - ekyc);
     const metrics = [
-      ["reported", "Reported", percentage(division.reported, division.n)],
-      ["eligible", "Eligible", percentage(eligible, total)],
-      ["ekyc", "e-KYC", percentage(ekyc, total)]
+      ["eligible", "Eligible Voters", eligible, percentage(eligible, total)],
+      ["ineligible", "In-Eligible Voters", ineligible, percentage(ineligible, total)],
+      ["ekyc", "eKYC Done", ekyc, percentage(ekyc, total)],
+      ["pending", "Pending eKYC", pending, percentage(pending, total)]
     ];
     return `<article class="division-compare-card">
       <div class="division-compare-title"><span>${name}</span><small>${division.reported}/${division.n} PACS reported</small></div>
       ${metrics.map(metric => `<div class="division-metric ${metric[0]}">
-        <span>${metric[1]}</span><i><b style="width:${Math.min(metric[2], 100)}%"></b></i><strong>${metric[2]}%</strong>
+        <span>${metric[1]}</span><i><b style="width:${Math.min(metric[3], 100)}%"></b></i><strong>${formatNumber(metric[2])}</strong>
       </div>`).join("")}
     </article>`;
   }).join("");
@@ -408,8 +422,9 @@ function render() {
   if (!state.payload || !state.payload.dashboard) return;
   renderSummary();
   renderDivisionComparison();
+  renderPendingInline();
   renderSnapshot();
-  renderTrend();
+  renderDashboardOperationsKpis();
   renderPacs();
   if (state.payload.dashboard.note) showMessage(state.payload.dashboard.note);
 }
@@ -423,10 +438,40 @@ function chooseFilter(filter) {
 
 function showScreen(screen) {
   document.querySelectorAll(".dashboard-only").forEach(element => {
-    element.hidden = screen !== "dashboard";
+    if (element.id !== "pendingInline") element.hidden = screen !== "dashboard";
   });
-  $("pacsSection").hidden = screen !== "pending";
+  if (screen !== "dashboard") $("pendingInline").hidden = true;
+  $("pacsSection").hidden = screen !== "ekyc";
   $("operationsSection").hidden = screen !== "eod" && screen !== "tickets";
+}
+
+async function renderDashboardOperationsKpis() {
+  try {
+    const data = await loadEodData();
+    const rows = data.eod || [];
+    const header = rows[0] || [];
+    const body = rows.slice(1).filter(row => row.some(value => String(value ?? "").trim()));
+    const index = pattern => header.findIndex(value => pattern.test(String(value)));
+    const daysIndex = index(/days\s+eod\s+pending/i);
+    const auditIndex = index(/final\s+audit\s+stage/i);
+    const tickets = (data.tickets || []).slice(1).filter(row => row.some(value => String(value ?? "").trim())).length;
+    const knownDays = body.filter(row => Number.isFinite(Number(String(row[daysIndex] ?? "").replace(/,/g, ""))));
+    const upToDate = knownDays.filter(row => Number(String(row[daysIndex]).replace(/,/g, "")) === 0).length;
+    const auditDone = auditIndex < 0 ? 0 : body.filter(row =>
+      /complete|completed|done|final audit done/i.test(String(row[auditIndex] || ""))).length;
+    $("eodDashboardValue").textContent = `${upToDate} / ${knownDays.length}`;
+    $("eodDashboardDetail").textContent = `${percentage(upToDate, knownDays.length)}% up to date`;
+    $("eodDashboardMeter").style.width = `${percentage(upToDate, knownDays.length)}%`;
+    $("auditDashboardValue").textContent = auditDone;
+    $("auditDashboardDetail").textContent = `${body.length} PACS audit records`;
+    $("auditDashboardMeter").style.width = `${percentage(auditDone, body.length)}%`;
+    $("ticketsDashboardValue").textContent = tickets;
+    $("ticketsDashboardDetail").textContent = "EOD & ticket records";
+    $("ticketsDashboardMeter").style.width = "100%";
+  } catch (error) {
+    $("eodDashboardValue").textContent = "—";
+    $("auditDashboardValue").textContent = "—";
+  }
 }
 
 function renderOperations(type) {
@@ -520,7 +565,16 @@ function init() {
     renderPacs();
   });
   document.querySelectorAll(".filter").forEach(button => button.addEventListener("click", () => chooseFilter(button.dataset.filter)));
-  $("pendingLink").addEventListener("click", () => chooseFilter("pending"));
+  $("pendingLink").addEventListener("click", () => {
+    renderPendingInline();
+    $("pendingInline").hidden = !$("pendingInline").hidden;
+    $("pendingLink").setAttribute("aria-expanded", String(!$("pendingInline").hidden));
+    if (!$("pendingInline").hidden) $("pendingInline").scrollIntoView({ behavior: "smooth" });
+  });
+  $("pendingClose").addEventListener("click", () => {
+    $("pendingInline").hidden = true;
+    $("pendingLink").setAttribute("aria-expanded", "false");
+  });
   $("notificationButton").addEventListener("click", async () => {
     if (!("Notification" in window)) {
       showMessage("This browser does not support notifications.", true);
@@ -566,18 +620,20 @@ function init() {
     renderOperations("eod");
   }));
   const activateCard = card => {
-    if (card.dataset.action === "pending") {
-      chooseFilter("pending");
-      showScreen("pending");
-    }
-    else {
+    if (card.dataset.action === "audit") {
+      showMessage("Audit completion is included from the EOD/PACS audit source.");
+    } else if (card.dataset.action === "ekyc") {
       chooseFilter("all");
       state.sort = "high";
       $("sortSelect").value = "high";
       renderPacs();
-      showScreen("pending");
+      showScreen("ekyc");
+      document.querySelector('[data-nav="ekyc"]').click();
+    } else if (card.dataset.action === "eod") {
+      document.querySelector('[data-nav="eod"]').click();
+    } else if (card.dataset.action === "tickets") {
+      document.querySelector('[data-nav="tickets"]').click();
     }
-    window.scrollTo({ top: 0, behavior: "smooth" });
   };
   document.querySelectorAll(".summary-card[data-action]").forEach(card => {
     card.addEventListener("click", event => {
@@ -598,9 +654,9 @@ function init() {
       showScreen("dashboard");
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
-    if (button.dataset.nav === "pending") {
-      chooseFilter("pending");
-      showScreen("pending");
+    if (button.dataset.nav === "ekyc") {
+      chooseFilter("all");
+      showScreen("ekyc");
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
     if (button.dataset.nav === "eod" || button.dataset.nav === "tickets") {
@@ -646,6 +702,7 @@ function init() {
     }
   });
   updateNotificationButton();
+  $("pendingInline").hidden = true;
   showScreen("dashboard");
 
   const saved = readSavedPayload();
