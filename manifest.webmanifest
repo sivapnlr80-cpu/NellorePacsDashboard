@@ -1,11 +1,10 @@
 {
   "name": "SPSR Nellore PACS Dashboard",
   "short_name": "PACS Dashboard",
-  "description": "Mobile progress dashboard for SPSR Nellore PACS",
+  "description": "SPSR Nellore PACS desktop and mobile progress dashboard",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait-primary",
   "background_color": "#eef7f1",
   "theme_color": "#0b7a3b",
   "icons": [

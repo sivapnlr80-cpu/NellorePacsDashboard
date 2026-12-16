@@ -8,6 +8,11 @@ const DESKTOP_INSTALL_KEY = "pacsDesktopInstallV1";
 const FULL_SITE_URL = "https://sites.google.com/view/spsrnellore-dailyprogress/home";
 let notificationTimer = null;
 
+const installParams = new URLSearchParams(window.location.search);
+if (installParams.get("desktop") === "1") {
+  localStorage.setItem(DESKTOP_INSTALL_KEY, "1");
+}
+
 if (window.matchMedia("(display-mode: standalone)").matches &&
     window.matchMedia("(min-width: 800px)").matches &&
     localStorage.getItem(DESKTOP_INSTALL_KEY) === "1") {
