@@ -4,7 +4,15 @@ const state = { payload: null, eod: null, filter: "all", sort: "low", query: "",
   eodBucket: "all", installPrompt: null };
 const $ = id => document.getElementById(id);
 const NOTIFICATION_KEY = "pacsNotificationEnabledV1";
+const DESKTOP_INSTALL_KEY = "pacsDesktopInstallV1";
+const FULL_SITE_URL = "https://sites.google.com/view/spsrnellore-dailyprogress/home";
 let notificationTimer = null;
+
+if (window.matchMedia("(display-mode: standalone)").matches &&
+    window.matchMedia("(min-width: 800px)").matches &&
+    localStorage.getItem(DESKTOP_INSTALL_KEY) === "1") {
+  window.location.replace(FULL_SITE_URL);
+}
 
 function formatNumber(value) {
   return new Intl.NumberFormat("en-IN").format(Number(value) || 0);
@@ -654,6 +662,11 @@ function init() {
       const background = await enableBackgroundCapability();
       if (state.installPrompt) {
         try {
+          if (window.matchMedia("(min-width: 800px)").matches) {
+            localStorage.setItem(DESKTOP_INSTALL_KEY, "1");
+          } else {
+            localStorage.removeItem(DESKTOP_INSTALL_KEY);
+          }
           state.installPrompt.prompt();
           const choice = await state.installPrompt.userChoice;
           if (choice.outcome === "accepted") {
@@ -769,6 +782,9 @@ function init() {
     if (notificationPermission !== "granted") {
       showMessage("Installation stopped. Allow notifications, then press Install again.", true);
       return;
+    }
+    if (window.matchMedia("(min-width: 800px)").matches) {
+      localStorage.setItem(DESKTOP_INSTALL_KEY, "1");
     }
     localStorage.setItem(NOTIFICATION_KEY, "1");
     state.installPrompt.prompt();
