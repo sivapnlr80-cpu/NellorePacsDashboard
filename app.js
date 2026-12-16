@@ -1,7 +1,7 @@
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyP76tfLHwEEQFjD7PbMl5AntE7Ve2dWr5NElHurIDS_DLeUh9wAYLoDgB_sqM-dQlJ/exec";
 const CACHE_KEY = "pacsDashboardDataV1";
 const state = { payload: null, eod: null, filter: "all", sort: "low", query: "", listMode: "performance",
-  eodBucket: "all", installPrompt: null };
+  eodBucket: "all", snapshotScope: "district", installPrompt: null };
 const $ = id => document.getElementById(id);
 const NOTIFICATION_KEY = "pacsNotificationEnabledV1";
 const DESKTOP_INSTALL_KEY = "pacsDesktopInstallV1";
@@ -195,9 +195,17 @@ function renderSnapshot() {
   const canvas = $("snapshotCanvas");
   const ctx = canvas.getContext("2d");
   const dash = state.payload.dashboard;
-  const sum = totals();
-  const rows = dash.rows.map(modelRow).filter(row => row.reported).sort((a, b) => a.pct - b.pct);
-  const pending = dash.rows.filter(row => !row.v).map(row => row.name.replace(/\s*(PACS|C\.A\.C\.S)\s*$/i, ""));
+  const scope = state.snapshotScope;
+  const scopedRows = scope === "district" ? dash.rows : dash.rows.filter(row => row.div === scope);
+  const scopeData = scope === "district" ? dash.district : dash.div[scope];
+  const sum = {
+    ...scopeData,
+    total: scopeData.v[0] + scopeData.v[1],
+    eligible: scopeData.v[2] + scopeData.v[3],
+    ekyc: scopeData.v[4] + scopeData.v[5]
+  };
+  const rows = scopedRows.map(modelRow).filter(row => row.reported).sort((a, b) => a.pct - b.pct);
+  const pending = scopedRows.filter(row => !row.v).map(row => row.name.replace(/\s*(PACS|C\.A\.C\.S)\s*$/i, ""));
   const widths = [330, 330, 330];
   const values = [
     ["PACS REPORTED", `${sum.reported} / ${sum.n}`, `${percentage(sum.reported, sum.n)}% complete`, "#16a34a"],
@@ -224,7 +232,7 @@ function renderSnapshot() {
   ctx.fillText("VOTER & e-KYC PROGRESS", 48, 132);
   ctx.fillStyle = "#fff7c2";
   ctx.font = "800 28px Arial";
-  ctx.fillText(`DISTRICT • ${sum.n} PACS • AS ON ${dash.date}`, 48, 182);
+  ctx.fillText(`${scope === "district" ? "DISTRICT" : `${scope.toUpperCase()} DIVISION`} • ${sum.n} PACS • AS ON ${dash.date}`, 48, 182);
 
   values.forEach((item, index) => {
     const x = 36 + index * 344;
@@ -249,7 +257,7 @@ function renderSnapshot() {
   roundedRect(ctx, 36, 464, 1008, 280, 22);
   ctx.fillStyle = "#fff"; ctx.fill();
   ctx.fillStyle = "#33473b"; ctx.font = "800 22px Arial"; ctx.fillText("DIVISION COMPARISON", 64, 510);
-  ["Nellore", "Kavali"].forEach((name, index) => {
+  (scope === "district" ? ["Nellore", "Kavali"] : [scope]).forEach((name, index) => {
     const division = dash.div[name];
     const y = 570 + index * 82;
     ctx.fillStyle = "#17261b"; ctx.font = "800 27px Arial"; ctx.fillText(name, 64, y);
@@ -285,8 +293,12 @@ function renderSnapshot() {
 
 function snapshotText() {
   const dash = state.payload.dashboard;
-  const sum = totals();
-  return `SPSR Nellore PACS Voter & e-KYC progress as on ${dash.date}: ${sum.reported}/${sum.n} PACS reported, e-KYC ${percentage(sum.ekyc, sum.total)}%, eligible ${percentage(sum.eligible, sum.total)}%.`;
+const scope = state.snapshotScope;
+const data = scope === "district" ? dash.district : dash.div[scope];
+const total = data.v[0] + data.v[1];
+const eligible = data.v[2] + data.v[3];
+const ekyc = data.v[4] + data.v[5];
+return `SPSR Nellore PACS Voter & e-KYC progress, ${scope === "district" ? "district" : `${scope} division`}, as on ${dash.date}: ${data.reported}/${data.n} PACS reported, e-KYC ${percentage(ekyc, total)}%, eligible ${percentage(eligible, total)}%.`;
 }
 
 function dailyNotificationText() {
@@ -694,14 +706,14 @@ function init() {
     const blob = await snapshotBlob();
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
-    link.download = `PACS_snapshot_${state.payload.dashboard.date}.png`;
+    link.download = `PACS_snapshot_${state.snapshotScope}_${state.payload.dashboard.date}.png`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
     $("snapshotMessage").textContent = "Image downloaded.";
   });
   $("snapshotShare").addEventListener("click", async () => {
     const blob = await snapshotBlob();
-    const file = new File([blob], `PACS_snapshot_${state.payload.dashboard.date}.png`, { type: "image/png" });
+    const file = new File([blob], `PACS_snapshot_${state.snapshotScope}_${state.payload.dashboard.date}.png`, { type: "image/png" });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       await navigator.share({ files: [file], text: snapshotText() });
       return;
@@ -709,6 +721,12 @@ function init() {
     window.open(`https://wa.me/?text=${encodeURIComponent(snapshotText())}`, "_blank", "noopener");
     $("snapshotMessage").textContent = "WhatsApp opened. Download the image to attach it.";
   });
+  document.querySelectorAll(".snapshot-scope button").forEach(button => button.addEventListener("click", () => {
+    state.snapshotScope = button.dataset.scope;
+    document.querySelectorAll(".snapshot-scope button").forEach(item =>
+      item.classList.toggle("active", item.dataset.scope === state.snapshotScope));
+    renderSnapshot();
+  }));
   $("operationsRefresh").addEventListener("click", async () => {
     await loadEodData(true);
     renderOperations($("operationsTitle").textContent === "EOD data" ? "eod" : "tickets");
