@@ -32,9 +32,9 @@ button, a { -webkit-tap-highlight-color: transparent; }
   z-index: 10;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   min-height: 104px;
-  padding: calc(max(12px, env(safe-area-inset-top)) + 6px) 10px 12px;
+  padding: calc(max(10px, env(safe-area-inset-top)) + 4px) 8px 10px;
   color: #0b2a6f;
   background: linear-gradient(180deg, #f3f6fc, #fff);
   border-bottom: 3px solid #0b2a6f;
@@ -48,22 +48,33 @@ button, a { -webkit-tap-highlight-color: transparent; }
   content: ""; position: absolute; left: 50%; top: 0; width: 5px; height: 5px;
   transform: translateX(-50%); border: 1px solid #000080; border-radius: 50%;
 }
-.app-header > img { width: 56px; height: 42px; object-fit: contain; flex: none; }
-.header-side { flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.app-header .dco-photo { width: 56px; height: 75px; object-fit: contain; }
-.header-copy { flex: 1; min-width: 0; }
+.app-header > img { width: 60px; height: 45px; object-fit: contain; flex: none; }
+.header-side { flex: none; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.app-header .dco-photo { width: 54px; height: 72px; border-radius: 6px; object-fit: contain; }
+.header-copy { flex: 1; min-width: 0; text-align: center; }
 .app-header h1 {
-  margin: 0; font: 800 clamp(10.5px, 2.85vw, 22px)/1.18 Georgia, "Times New Roman", serif;
-  letter-spacing: .02em; text-align: center;
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 800;
+  font-size: clamp(10px, 3.1vw, 15px);
+  line-height: 1.18;
+  letter-spacing: .01em;
+  text-align: center;
+  white-space: nowrap !important;
 }
 .app-header h1 span {
-  display: block; margin-bottom: 2px; color: #12853c; font-size: 1.12em;
-  letter-spacing: .015em; text-shadow: 0 1px 0 #0a5c26; white-space: nowrap;
+  display: block;
+  margin-bottom: 2px;
+  color: #12853c;
+  font-size: clamp(11px, 3.5vw, 17px);
+  letter-spacing: .01em;
+  text-shadow: 0 1px 0 #0a5c26;
+  white-space: nowrap !important;
 }
 .app-header p {
-  margin: 7px 0 0; padding: 4px 7px; border: 1px solid #ffb347; border-radius: 999px;
+  margin: 5px 0 0; padding: 3px 5px; border: 1px solid #ffb347; border-radius: 999px;
   color: #c05c00; background: linear-gradient(#fff, #fff1d9);
-  font-size: clamp(7px, 1.9vw, 10px); font-weight: 900; letter-spacing: .08em; text-align: center;
+  font-size: clamp(7.5px, 2.1vw, 9.5px); line-height: 1.25; font-weight: 900; letter-spacing: .02em; text-align: center;
   white-space: normal;
 }
 .icon-button {
@@ -331,11 +342,12 @@ main { width: 100%; max-width: 760px; margin: 0 auto; padding: 14px; }
 @media (max-width: 370px) {
   .report-bar { align-items: flex-start; }
   .date-control input { width: 116px; }
-  .app-header { gap: 6px; min-height: 96px; padding-inline: 8px; }
+  .app-header { gap: 4px; min-height: 96px; padding-inline: 6px; }
   .app-header > img { width: 48px; height: 36px; }
-  .app-header .dco-photo { width: 50px; height: 67px; }
-  .app-header h1 { font-size: 10px; }
-  .app-header p { margin-top: 5px; font-size: 7px; letter-spacing: .03em; }
+  .app-header .dco-photo { width: 46px; height: 61px; }
+  .app-header h1 span { font-size: 10.5px; }
+  .app-header h1 { font-size: 9.5px; }
+  .app-header p { margin-top: 3px; font-size: 7px; letter-spacing: .01em; }
   .summary-grid { gap: 8px; }
   .summary-card { min-height: 116px; padding: 10px; border-radius: 14px; }
   .summary-card > span { font-size: 9px; line-height: 1.2; }
