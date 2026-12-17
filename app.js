@@ -134,13 +134,13 @@ function renderSummary() {
   $("pendingValue").textContent = sum.n - sum.reported;
   $("pendingDetail").textContent = `${dash.div.Nellore.n - dash.div.Nellore.reported} Nellore · ${dash.div.Kavali.n - dash.div.Kavali.reported} Kavali`;
   $("ekycReportedKpi").textContent = `${sum.reported} / ${sum.n}`;
-  $("ekycReportedDetail").textContent = `${percentage(sum.reported, sum.n)}% reported`;
+  $("ekycReportedDetail").innerHTML = `<b>${percentage(sum.reported, sum.n)}%</b> reported`;
   $("ekycDoneKpi").textContent = formatNumber(sum.ekyc);
-  $("ekycDoneDetail").textContent = `${ekycPct}% of members`;
+  $("ekycDoneDetail").innerHTML = `<b>${ekycPct}%</b> of members`;
   $("eligibleKpi").textContent = formatNumber(sum.eligible);
-  $("eligibleDetail").textContent = `${percentage(sum.eligible, sum.total)}% of members`;
+  $("eligibleDetail").innerHTML = `<b>${percentage(sum.eligible, sum.total)}%</b> of members`;
   $("pendingEkycKpi").textContent = formatNumber(sum.total - sum.ekyc);
-  $("pendingEkycDetail").textContent = `${percentage(sum.total - sum.ekyc, sum.total)}% pending`;
+  $("pendingEkycDetail").innerHTML = `<b>${percentage(sum.total - sum.ekyc, sum.total)}%</b> pending`;
 }
 
 function renderPendingInline() {
@@ -536,7 +536,7 @@ async function renderDashboardOperationsKpis() {
     const auditDone = auditIndex < 0 ? 0 : body.filter(row =>
       /complete|completed|done|final audit done/i.test(String(row[auditIndex] || ""))).length;
     $("eodDashboardValue").textContent = `${upToDate} / ${knownDays.length}`;
-    $("eodDashboardDetail").textContent = `${percentage(upToDate, knownDays.length)}% up to date`;
+    $("eodDashboardDetail").innerHTML = `<b>${percentage(upToDate, knownDays.length)}%</b> up to date`;
     $("eodDashboardMeter").style.width = `${percentage(upToDate, knownDays.length)}%`;
     $("auditDashboardValue").textContent = auditDone;
     $("auditDashboardDetail").textContent = "Out of 72 ePACS";
