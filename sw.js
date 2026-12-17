@@ -1,7 +1,7 @@
-const CACHE_NAME = "pacs-dashboard-v33";
+const CACHE_NAME = "pacs-dashboard-v35";
 const DASHBOARD_API = "https://script.google.com/macros/s/AKfycbyP76tfLHwEEQFjD7PbMl5AntE7Ve2dWr5NElHurIDS_DLeUh9wAYLoDgB_sqM-dQlJ/exec?api=dashboard";
 const SHELL = ["./", "./index.html", "./styles.css", "./app.js", "./manifest.webmanifest",
-  "./assets/sahakar-brand.png", "./icons/icon-192.png", "./icons/icon-512.png"];
+  "./assets/sahakar-brand.png", "./assets/dco-photo.webp", "./icons/icon-192.png", "./icons/icon-512.png"];
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(SHELL)));

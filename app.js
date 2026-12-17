@@ -851,6 +851,14 @@ function init() {
   const saved = readSavedPayload();
   if (saved) { state.payload = saved; setConnection(navigator.onLine); render(); }
   loadDashboard().catch(error => showMessage(error.message, true));
+  setInterval(async () => {
+    if (document.hidden || !navigator.onLine || $("refreshButton").classList.contains("loading")) return;
+    if (state.eod) await loadEodData(true).catch(() => {});
+    await loadDashboard("", true).catch(() => {});
+    if (!$("operationsSection").hidden) {
+      renderOperations($("operationsTitle").textContent === "EOD data" ? "eod" : "tickets");
+    }
+  }, 15 * 60 * 1000);
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(console.error);
 }
 
