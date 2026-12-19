@@ -261,7 +261,7 @@ function renderSnapshot() {
 
   roundedRect(ctx, 36, 464, 1008, 280, 22);
   ctx.fillStyle = "#fff"; ctx.fill();
-  ctx.fillStyle = "#33473b"; ctx.font = "800 28px Arial"; ctx.fillText("DIVISION COMPARISON", 64, 510);
+  ctx.fillStyle = "#33473b"; ctx.font = "800 28px Arial"; ctx.fillText("DIVISION-WISE PROGRESS", 64, 510);
   (scope === "district" ? ["Nellore", "Kavali"] : [scope]).forEach((name, index) => {
     const division = dash.div[name];
     const y = 570 + index * 82;
