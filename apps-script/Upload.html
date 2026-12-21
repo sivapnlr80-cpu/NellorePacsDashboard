@@ -1335,6 +1335,7 @@ document.getElementById('consLink').addEventListener('click',function(e){e.preve
     function closeList(){if(inList){out.push('</ul>');inList=false;}}
     while(i<L.length){
       var l=L[i],m;
+      if(/credentials|password|passwd/i.test(l)){i++;continue;}   // never show login details from the README
       if(/^```/.test(l)){closeList();var buf=[];i++;while(i<L.length&&!/^```/.test(L[i])){buf.push(L[i]);i++;}i++;out.push('<pre><code>'+esc(buf.join('\n'))+'</code></pre>');continue;}
       if((m=l.match(/^(#{1,3})\s+(.*)$/))){closeList();out.push('<h'+m[1].length+'>'+inl(m[2])+'</h'+m[1].length+'>');i++;continue;}
       if(/^\s*---+\s*$/.test(l)){closeList();out.push('<hr>');i++;continue;}
