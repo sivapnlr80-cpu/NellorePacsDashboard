@@ -166,13 +166,11 @@ html{overflow-y:scroll}   /* scroll bar always there, so the page width never ju
   .hr-btns .aipop .bi{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:16px;background:linear-gradient(135deg,#7c3aed,#2563eb);color:#fff}
   .hr-btns .aipop .bt{display:flex;flex-direction:column;gap:2px}.hr-btns .aipop .bt b{font-size:13px;font-weight:800;color:#1e1b4b}.hr-btns .aipop .bt small{font-size:11px;font-weight:500;color:#475569;opacity:1}
   /* Audit Tool: README viewer + download button */
-  #auditOverlay{display:none;position:fixed;left:0;top:0;right:0;bottom:0;z-index:2600;background:rgba(15,23,42,.55);align-items:center;justify-content:center;padding:14px}
-  #auditOverlay.show{display:flex}
-  #auditBox{background:#fff;border-radius:16px;max-width:860px;width:100%;max-height:92vh;display:flex;flex-direction:column;box-shadow:0 18px 50px rgba(0,0,0,.4);overflow:hidden}
+  #auditBox{background:#fff;border-radius:16px;width:100%;display:flex;flex-direction:column;box-shadow:0 4px 18px rgba(30,41,59,.15);overflow:hidden;border:1px solid #c7d2fe}
   #auditBox .ah{display:flex;align-items:center;gap:10px;padding:12px 16px;background:linear-gradient(135deg,#7c3aed,#4f46e5,#2563eb);color:#fff}
-  #auditBox .ah b{flex:1;font-size:15px}
-  #auditBox .ah button{border:0;background:rgba(255,255,255,.22);color:#fff;border-radius:8px;padding:5px 11px;font-size:15px;cursor:pointer}
-  #auditBody{padding:14px 20px;overflow:auto;flex:1;font-size:13.5px;line-height:1.55;color:#1e293b}
+  #auditBox .ah b{flex:1;min-width:0;font-size:15px}
+  #auditBox .ah button{width:auto;flex:none;margin:0;border:0;background:rgba(255,255,255,.22);color:#fff;border-radius:8px;padding:5px 11px;font-size:15px;cursor:pointer}
+  #auditBody{padding:14px 22px;font-size:13.5px;line-height:1.55;color:#1e293b}
   #auditBody h1{font-size:20px;margin:6px 0 10px}#auditBody h2{font-size:16.5px;margin:16px 0 6px;color:#4338ca}#auditBody h3{font-size:14.5px;margin:12px 0 4px}
   #auditBody ul{margin:4px 0 8px;padding-left:22px}#auditBody p{margin:6px 0}#auditBody hr{border:0;border-top:1px solid #e2e8f0;margin:12px 0}
   #auditBody code{background:#f1f5f9;border-radius:4px;padding:1px 5px;font-size:12.5px}
@@ -203,7 +201,6 @@ html{overflow-y:scroll}   /* scroll bar always there, so the page width never ju
 <?!= include('SahakarAssets') ?>
 <?!= include('SahakarIntro') ?>
 <? } ?>
-<div id="auditOverlay" role="dialog" aria-modal="true" aria-label="Audit Tool"><div id="auditBox"><div class="ah"><b>&#128736; Audit Tool &ndash; COOP&middot;AUDIT&middot;AI</b><button type="button" id="auditClose" aria-label="Close">&#10005;</button></div><div id="auditBody">Loading README&hellip;</div><div class="af"><a id="auditDl" href="https://github.com/sivapnlr80-cpu/AuditManagementSystem/releases/latest/download/COOP-AUDIT-AI.exe" target="_blank" rel="noopener" download="COOP-AUDIT-AI.exe">&#11015; Download (COOP-AUDIT-AI.exe)</a><small>Windows app &bull; latest version from GitHub</small></div></div></div>
 <div id="dashOverlay" style="display:none;position:fixed;left:0;top:0;right:0;bottom:0;z-index:2500;background:#fff;flex-direction:column">
   <div style="display:flex;align-items:center;gap:10px;padding:8px 14px;background:linear-gradient(135deg,#EAE6F8,#fff 45%,#EBF7F2);border-bottom:1px solid #e2e0ed">
     <b id="ovTitle" style="color:#7c3aed">Dashboard</b><span id="ovTest" style="display:none">THIS IS ONLY FOR TESTING PURPOSE</span><span style="flex:1"></span>
@@ -229,6 +226,7 @@ html{overflow-y:scroll}   /* scroll bar always there, so the page width never ju
   <div id="viewDash" style="display:none"><iframe id="frDash" title="Dashboard" style="width:100%;border:0;min-height:700px;display:block" scrolling="no"></iframe></div>
   <div id="viewMaps" style="display:none"><iframe id="frMaps" title="Mandal Maps" style="width:100%;border:0;min-height:700px;display:block" scrolling="no"></iframe></div>
   <div id="viewSahay" style="display:none"><iframe id="frSahay" title="Sahakara Sahay" style="width:100%;border:0;min-height:700px;display:block" scrolling="no"></iframe></div>
+  <div id="viewAudit" style="display:none"><div id="auditBox"><div class="ah"><b>&#128736; Audit Tool &ndash; COOP&middot;AUDIT&middot;AI</b><button type="button" id="auditClose">&#8592; Back</button></div><div id="auditBody">Loading README&hellip;</div><div class="af"><a id="auditDl" href="https://github.com/sivapnlr80-cpu/AuditManagementSystem/releases/latest/download/COOP-AUDIT-AI.exe" target="_blank" rel="noopener" download="COOP-AUDIT-AI.exe">&#11015; Download (COOP-AUDIT-AI.exe)</a><small>Windows app &bull; latest version from GitHub</small></div></div></div>
   <div id="viewCons" style="display:none"><iframe id="frCons" title="Voters list preparation" style="width:100%;border:0;min-height:700px;display:block" scrolling="no"></iframe></div>
   <div id="viewProg" style="display:none">
     <div id="pdateBox"><label>Report date (leave empty = today / latest available)</label>
@@ -952,8 +950,9 @@ function showView(v){
   document.getElementById('viewUpload').style.display=v==='up'?'':'none';
   document.getElementById('viewProg').style.display=(v==='dist'||v==='div')?'':'none';
   Object.keys(FR).forEach(function(k){ document.getElementById(FR[k][0]).style.display=k===v?'':'none'; });
+  document.getElementById('viewAudit').style.display=v==='audit'?'':'none';
   if(FR[v]) loadFrame(v);   // Dashboard, Maps, Voters list and eKYC report open inside this page
-  var hm=!(v==='dash'||v==='maps'||v==='cons'||v==='sahay'); document.querySelector('.nav').style.display=hm?'':'none'; document.getElementById('wu').style.display=hm?'':'none';   // tabs and the update bar belong to the home page only
+  var hm=!(v==='dash'||v==='maps'||v==='cons'||v==='sahay'||v==='audit'); document.querySelector('.nav').style.display=hm?'':'none'; document.getElementById('wu').style.display=hm?'':'none';   // tabs and the update bar belong to the home page only
   document.getElementById('nEk').className=v==='ek'?'on':'';
   document.getElementById('nUp').className=v==='up'?'on':'';
   document.getElementById('nDist').className=v==='dist'?'on':'';
@@ -1319,14 +1318,16 @@ document.getElementById('consLink').addEventListener('click',function(e){e.preve
 (function(){   // AI Tools drop-down
   var box=document.getElementById('aiLink').parentNode, btn=document.getElementById('aiLink');
   function setOpen(o){box.classList.toggle('open',o);btn.setAttribute('aria-expanded',o?'true':'false');}
-  btn.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();setOpen(!box.classList.contains('open'));});
+  var tm=0; btn.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();setOpen(true);});
+  box.addEventListener('mouseenter',function(){clearTimeout(tm);setOpen(true);});
+  box.addEventListener('mouseleave',function(){clearTimeout(tm);tm=setTimeout(function(){setOpen(false);},250);});
   document.addEventListener('click',function(e){if(!box.contains(e.target))setOpen(false);});
   document.addEventListener('keydown',function(e){if(e.key==='Escape')setOpen(false);});
   document.getElementById('aiSahay').addEventListener('click',function(e){e.preventDefault();setOpen(false);showView('sahay');window.scrollTo(0,0);});
   document.getElementById('aiAudit').addEventListener('click',function(e){e.preventDefault();setOpen(false);});   // README viewer below opens from its own handler
 })();
 (function(){   // Audit Tool: show the GitHub README, download button gives the .exe
-  var ov=document.getElementById('auditOverlay'), body=document.getElementById('auditBody'), loaded=false;
+  var body=document.getElementById('auditBody'), loaded=false;
   var README_URL='https://raw.githubusercontent.com/sivapnlr80-cpu/AuditManagementSystem/main/README.md', REPO_URL='https://github.com/sivapnlr80-cpu/AuditManagementSystem';
   function esc(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
   function inl(t){t=esc(t);t=t.replace(/`([^`]+)`/g,'<code>$1</code>');t=t.replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');t=t.replace(/(^|[^*])\*([^*\s][^*]*)\*(?!\*)/g,'$1<i>$2</i>');return t;}
@@ -1352,12 +1353,10 @@ document.getElementById('consLink').addEventListener('click',function(e){e.preve
       .then(function(t){body.innerHTML=md(t);loaded=true;})
       .catch(function(){body.innerHTML='<p>README could not be loaded right now. You can still download the app with the button below, or read it on <a href="'+REPO_URL+'" target="_blank" rel="noopener">GitHub</a>.</p>';});
   }
-  function show(){ov.classList.add('show');body.scrollTop=0;load();}
-  function hide(){ov.classList.remove('show');}
+  function show(){showView('audit');window.scrollTo(0,0);load();}
+  function hide(){showView('up');window.scrollTo(0,0);}
   document.getElementById('aiAudit').addEventListener('click',function(e){e.preventDefault();show();});
   document.getElementById('auditClose').addEventListener('click',hide);
-  ov.addEventListener('click',function(e){if(e.target===ov)hide();});
-  document.addEventListener('keydown',function(e){if(e.key==='Escape')hide();});
 })();
 document.getElementById('dashClose').addEventListener('click',function(){document.getElementById('dashOverlay').style.display='none';});
 
