@@ -85,6 +85,26 @@
       <div id="pendingInlineList" class="pacs-list"></div>
     </section>
 
+    <button id="apCard" class="ap-card dashboard-only" type="button" aria-expanded="false" aria-controls="actionPlanPanel" hidden>
+      <span class="ap-card-kpi"><span>eKYC Target &amp; Achievement</span><strong id="apCardValue">—</strong><small id="apCardDetail"></small></span>
+      <b class="ap-card-tag">Action Plan ›</b>
+    </button>
+    <section id="actionPlanPanel" class="panel ap-panel" hidden>
+      <div class="section-heading">
+        <div><span>ACTION PLAN &amp; ACHIEVEMENT</span><h2>Target 90% by 07-01-2027</h2><small id="apAsOn"></small></div>
+        <button id="apClose" class="snapshot-button" type="button">Close</button>
+      </div>
+      <div class="snapshot-scope ap-toggle" id="apDivToggle" role="group" aria-label="Area">
+        <button type="button" data-v="All" class="active">District</button><button type="button" data-v="Nellore">Nellore</button><button type="button" data-v="Kavali">Kavali</button>
+      </div>
+      <div class="snapshot-scope ap-toggle" id="apTypeToggle" role="group" aria-label="PACS type">
+        <button type="button" data-v="All" class="active">All PACS</button><button type="button" data-v="Affiliated">Affiliated</button><button type="button" data-v="Ceded">Ceded</button>
+      </div>
+      <div class="summary-grid" id="apKpis" aria-label="Action plan KPIs"></div>
+      <h3 class="ap-h">Top 5 - least performance</h3>
+      <ol id="apLeast" class="ap-least"></ol>
+    </section>
+
     <section class="panel snapshot-panel dashboard-only">
       <div class="section-heading">
         <div class="snapshot-heading">

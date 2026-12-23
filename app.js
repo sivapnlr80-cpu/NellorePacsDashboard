@@ -487,9 +487,52 @@ function renderPacs() {
   });
 }
 
+// ---------- Action Plan & Achievement (targets fixed by the plan; e-KYC done comes from the daily progress) ----------
+const apView = { div: "All", type: "All" };
+function renderActionPlan() {
+  const plan = state.payload.actionPlan;
+  const panel = $("actionPlanPanel");
+  const tile = $("apCard");
+  const onDashboard = $("pacsSection").hidden && $("operationsSection").hidden;
+  if (!plan || plan.empty) { panel.hidden = true; tile.hidden = true; return; }
+  tile.hidden = !onDashboard;
+  panel.hidden = !onDashboard || tile.getAttribute("aria-expanded") !== "true";
+  const share = list => percentage(list.reduce((t, r) => t + r.done, 0), list.reduce((t, r) => t + r.m, 0));
+  const goalShare = list => percentage(list.reduce((t, r) => t + r.target, 0), list.reduce((t, r) => t + r.m, 0));
+  const short = plan.rows.reduce((t, r) => t + Math.max(0, r.target - r.done), 0);
+  $("apCardValue").textContent = `${share(plan.rows)}%`;
+  $("apCardDetail").textContent = `target ${goalShare(plan.rows)}% · balance ${formatNumber(short)}`;
+  const rows = plan.rows.filter(r => (apView.div === "All" || r.div === apView.div) &&
+    (apView.type === "All" || (apView.type === "Ceded") === r.ced));
+  const sum = rows.reduce((t, r) => {
+    t.m += r.m; t.target += r.target; t.done += r.done; t.comp += r.target > r.base ? Math.min(r.done, r.target) - r.base : 0;
+    t.bal += Math.max(0, r.target - r.done); t.due += r.base + Math.round((r.target - r.base) * plan.elapsed / plan.days);
+    return t;
+  }, { m: 0, target: 0, done: 0, comp: 0, bal: 0, due: 0 });
+  const achieved = r => percentage(r.done, r.m);
+  const gap = sum.done - sum.due;
+  const card = (tone, label, value, detail, meter) => `<article class="summary-card ${tone}"><span>${label}</span><strong>${value}</strong><small>${detail}</small>` +
+    (meter === undefined ? "" : `<div class="meter"><i style="width:${Math.max(0, Math.min(100, meter))}%"></i></div>`) + "</article>";
+  $("apAsOn").textContent = `As on ${plan.date} · baseline 21-12-2026`;
+  $("apKpis").innerHTML =
+    card("blue", "Target (e-KYC)", formatNumber(sum.target), `${goalShare(rows)}% of ${formatNumber(sum.m)} members`) +
+    card("green", "e-KYC done", formatNumber(sum.done), `done since 21-12: ${formatNumber(sum.comp)}`) +
+    card("amber", "Achievement", `${share(rows)}%`, `target ${goalShare(rows)}%`, share(rows)) +
+    card("red", "Balance to target", formatNumber(sum.bal), plan.elapsed ? (gap >= 0 ? `ahead of due by ${formatNumber(gap)}` : `short of due by ${formatNumber(-gap)}`) : "plan starts 23-12");
+  const least = rows.filter(r => r.done < r.target)
+    .sort((a, b) => achieved(a) - achieved(b) || (b.target - b.done) - (a.target - a.done))
+    .slice(0, 5);
+  $("apLeast").innerHTML = least.length ? least.map(r => {
+    const p = achieved(r);
+    return `<li><div><b>${escapeHtml(r.name)}</b><small>${escapeHtml(r.div)} · ${r.ced ? "Ceded" : "Affiliated"} · balance ${formatNumber(r.target - r.done)}</small>` +
+      `<div class="meter"><i style="width:${Math.max(0, Math.min(100, p))}%"></i></div></div><strong>${p}%</strong></li>`;
+  }).join("") : "<li>All PACS in this view have reached the target.</li>";
+}
+
 function render() {
   if (!state.payload || !state.payload.dashboard) return;
   renderSummary();
+  renderActionPlan();
   renderDivisionComparison();
   renderPendingInline();
   renderSnapshot();
@@ -512,6 +555,8 @@ function showScreen(screen) {
   if (screen !== "dashboard") $("pendingInline").hidden = true;
   $("pacsSection").hidden = screen !== "ekyc";
   $("operationsSection").hidden = screen !== "eod" && screen !== "tickets";
+  if (screen !== "dashboard") $("actionPlanPanel").hidden = true;
+  if (state.payload) renderActionPlan();
 }
 
 async function renderDashboardOperationsKpis() {
@@ -843,6 +888,20 @@ function init() {
       enableBackgroundCapability();
     }
   });
+  const openPlan = open => {
+    $("apCard").setAttribute("aria-expanded", String(open));
+    $("actionPlanPanel").hidden = !open;
+    if (open) $("actionPlanPanel").scrollIntoView({ behavior: "smooth" });
+  };
+  $("apCard").addEventListener("click", () => openPlan($("apCard").getAttribute("aria-expanded") !== "true"));
+  $("apClose").addEventListener("click", () => openPlan(false));
+  ["apDivToggle", "apTypeToggle"].forEach(id => $(id).addEventListener("click", event => {
+    const button = event.target.closest("button");
+    if (!button || !state.payload) return;
+    apView[id === "apDivToggle" ? "div" : "type"] = button.dataset.v;
+    $(id).querySelectorAll("button").forEach(item => item.classList.toggle("active", item === button));
+    renderActionPlan();
+  }));
   updateNotificationButton();
   trackNavigationViewport();
   $("pendingInline").hidden = true;
