@@ -511,6 +511,10 @@ function renderActionPlan() {
   }, { m: 0, target: 0, done: 0, comp: 0, bal: 0, due: 0 });
   const achieved = r => percentage(r.done, r.m);
   const gap = sum.done - sum.due;
+  const dayIndex = plan.hist && plan.hist.length ? plan.hist[plan.hist.length - 1].k : 0;
+  const step = (r, k) => r.base + Math.round((r.target - r.base) * k / plan.days);
+  const dayTarget = rows.reduce((t, r) => t + step(r, dayIndex || 1) - step(r, (dayIndex || 1) - 1), 0);
+  const dayDone = rows.reduce((t, r) => { const h = r.h || []; return h.length ? t + h[h.length - 1] - (h.length > 1 ? h[h.length - 2] : r.base) : t; }, 0);
   const card = (tone, label, value, detail, meter) => `<article class="summary-card ${tone}"><span>${label}</span><strong>${value}</strong><small>${detail}</small>` +
     (meter === undefined ? "" : `<div class="meter"><i style="width:${Math.max(0, Math.min(100, meter))}%"></i></div>`) + "</article>";
   $("apAsOn").textContent = `As on ${plan.date} · baseline 21-12-2026`;
@@ -518,6 +522,8 @@ function renderActionPlan() {
     card("blue", "Target (e-KYC)", formatNumber(sum.target), `${goalShare(rows)}% of ${formatNumber(sum.m)} members`) +
     card("green", "e-KYC done", formatNumber(sum.done), `done since 21-12: ${formatNumber(sum.comp)}`) +
     card("amber", "Achievement", `${share(rows)}%`, `target ${goalShare(rows)}%`, share(rows)) +
+    card("blue", "Daily target", formatNumber(dayTarget), plan.hist && plan.hist.length && dayIndex ? `for ${plan.date}` : "plan starts 23-12") +
+    card("green", `Achieved on ${plan.date.slice(0, 5)}`, formatNumber(dayDone), dayIndex && dayTarget ? `${percentage(dayDone, dayTarget)}% of daily target` : "before the plan start") +
     card("red", "Balance to target", formatNumber(sum.bal), plan.elapsed ? (gap >= 0 ? `ahead of due by ${formatNumber(gap)}` : `short of due by ${formatNumber(-gap)}`) : "plan starts 23-12");
   const least = rows.filter(r => r.done < r.target)
     .sort((a, b) => achieved(a) - achieved(b) || (b.target - b.done) - (a.target - a.done))
