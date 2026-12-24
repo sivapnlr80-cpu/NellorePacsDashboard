@@ -26,7 +26,7 @@ small{color:#64748b}
 <section id="report" hidden></section>
 </main>
 <script>
-var $=function(i){return document.getElementById(i)},target='';
+var $=function(i){return document.getElementById(i)},target='',mine=null;
 function el(tag,text,cls){var e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
 function dmy(s){return s.split('-').reverse().join('-')}
 function call(fn,args,ok,btn){
@@ -37,7 +37,7 @@ function call(fn,args,ok,btn){
 }
 function auth(){return [$('who').value,$('pin').value]}
 function show(data){
-  target=data.target;$('login').hidden=true;$('list').textContent='';
+  target=data.target;mine=data.rows;$('login').hidden=true;$('list').textContent='';
   data.rows.forEach(function(p){
     var done=p.eod>=target,c=el('div',null,'card'+(done?' ok':''));
     c.append(el('b',p.name),el('br'),el('small','EOD: '+dmy(p.eod)));
@@ -64,13 +64,28 @@ function report(r){
     lines.push('','*'+head+'*','Ayyayi: '+(d.done.join(', ')||'-'),'Pending: '+(pend.join(', ')||'-'));
   });
   if(r.waiting.length){box.append(el('p','Eeroju entry ivvani officers: '+r.waiting.join('; ')))}
-  var share=el('button','WhatsApp ki share','p');
-  share.onclick=function(){window.open('https://wa.me/?text='+encodeURIComponent(lines.join('\n')),'_blank')};
-  box.prepend(share);
+  share(box,lines);
+}
+function share(box,lines){
+  var b=el('button','WhatsApp ki share','p');
+  b.onclick=function(){window.open('https://wa.me/?text='+encodeURIComponent(lines.join('\n')),'_blank')};
+  box.prepend(b);
+}
+function myReport(){
+  var box=$('report'),officer=$('who').value,done=[],pend=[];box.textContent='';
+  mine.forEach(function(p){
+    if(p.eod>=target){done.push(p.name);return}
+    var days=Math.round((Date.parse(target)-Date.parse(p.eod))/86400000);
+    pend.push(p.name+' ('+days+'d'+(p.reason?', '+p.reason:'')+(p.ticket?', '+p.ticket:'')+')');
+  });
+  var head=officer+': '+done.length+'/'+mine.length+' ayyayi';
+  var a='Ayyayi: '+(done.join(', ')||'-'),b='Pending: '+(pend.join(', ')||'-');
+  var c=el('div',null,'card'+(pend.length?'':' ok'));c.append(el('b',head),el('p',a),el('p',b));box.append(c);
+  share(box,['*PACS EOD status - '+dmy(target)+' varaku*','','*'+head+'*',a,b]);
 }
 function tab(rep){
   $('entry').hidden=rep;$('report').hidden=!rep;$('t1').className=rep?'':'on';$('t2').className=rep?'on':'';
-  if(rep)call('eodReport',[],report);
+  if(rep){if(mine)myReport();else call('eodReport',[],report)}
 }
 $('t1').onclick=function(){tab(false)};$('t2').onclick=function(){tab(true)};
 $('go').onclick=function(){call('eodMine',auth(),show,$('go'))};
