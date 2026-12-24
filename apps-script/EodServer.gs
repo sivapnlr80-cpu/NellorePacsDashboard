@@ -41,7 +41,7 @@ function setupEodEntry() {
   eodTab_('EOD_Manual', ['Time', 'PACS ID', 'Officer', 'EOD Date', 'Reason', 'Ticket No']);
   if (s.getLastRow() < 2) {
     var pins = {}, rows = eodHub_().getSheetByName('B_EOD').getDataRange().getValues().slice(1)
-      .filter(function (r) { return r[6] instanceof Date; })
+      .filter(function (r) { return r[6] instanceof Date && r[7] !== ''; })
       .map(function (r) {
         var name = String(r[1]).replace(/,$/, ''), off = EOD_SEED[name] || 'Unassigned';
         if (!pins[off]) pins[off] = String(Math.floor(100000 + Math.random() * 900000));
@@ -78,7 +78,7 @@ function applyManualEod() {
     var gh = [], o = [], pq = [];
     v.forEach(function (r) {
       var g = eodIso_(r[6]), erp = eodIso_(r[15]), m = man[String(r[2])];
-      if (!g) { gh.push([r[6], r[7]]); o.push([r[14]]); pq.push([r[15], r[16]]); return; }
+      if (!g || r[7] === '') { gh.push([r[6], r[7]]); o.push([r[14]]); pq.push([r[15], r[16]]); return; }
       if (g !== eodIso_(r[16])) erp = g;
       var eod = m && m.eod > erp ? m.eod : erp, d = Math.max(0, eodDays_(target, eod));
       gh.push([eodDate_(eod), d]);
@@ -108,7 +108,7 @@ function eodNames() {
 function eodErp_() {
   var m = {};
   eodHub_().getSheetByName('B_EOD').getDataRange().getValues().slice(1).forEach(function (r) {
-    m[String(r[2])] = eodIso_(r[6]);
+    if (r[7] !== '') m[String(r[2])] = eodIso_(r[6]);
   });
   return m;
 }
@@ -136,6 +136,7 @@ function eodReport() {
   var erp = eodErp_(), man = eodLatest_(), target = eodTarget_(), divs = {}, waiting = {};
   var today = Utilities.formatDate(new Date(), 'Asia/Kolkata', 'yyyy-MM-dd');
   eodOfficers_().forEach(function (r) {
+    if (!erp[r[0]]) return;
     var d = divs[r[2]] || (divs[r[2]] = {name: r[2], done: [], pending: []}), m = man[r[0]];
     var eod = m && m.eod > erp[r[0]] ? m.eod : erp[r[0]];
     if (eod >= target) d.done.push(r[1]);
