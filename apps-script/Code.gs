@@ -598,6 +598,7 @@ function getPageHtml(page) {
 }
 
 function doGet(e) {
+  if (e && e.parameter && e.parameter.page === 'eodentry') return eodPage_();
   if (e && e.parameter && e.parameter.api === 'dashboard') {
     return dashboardApi_(e.parameter);
   }

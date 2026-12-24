@@ -410,3 +410,6 @@ main { width: 100%; max-width: 760px; margin: 0 auto; padding: 14px; }
 .ap-card-kpi strong { display: block; font-size: 28px; line-height: 1.15; color: #b45309; }
 .ap-card-kpi small { display: block; font-size: 11.5px; color: #64748b; }
 .ap-card-tag { flex: none; padding: 10px 14px; border-radius: 999px; background: #e11d48; color: #fff; font-size: 14px; box-shadow: 0 4px 12px rgba(225,29,72,.35); }
+
+.eod-entry-link { display: block; text-align: center; text-decoration: none; }
+.eod-entry-link[hidden] { display: none; }
