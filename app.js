@@ -3,10 +3,8 @@ const CACHE_KEY = "pacsDashboardDataV1";
 const state = { payload: null, eod: null, filter: "all", sort: "low", query: "", listMode: "performance",
   eodBucket: "all", snapshotScope: "district", installPrompt: null };
 const $ = id => document.getElementById(id);
-const NOTIFICATION_KEY = "pacsNotificationEnabledV1";
 const DESKTOP_INSTALL_KEY = "pacsDesktopInstallV1";
 const FULL_SITE_URL = "https://sites.google.com/view/spsrnellore-dailyprogress/home";
-let notificationTimer = null;
 
 const installParams = new URLSearchParams(window.location.search);
 if (installParams.get("desktop") === "1") {
@@ -100,7 +98,6 @@ async function loadDashboard(date = "", quiet = false) {
     savePayload(payload);
     setConnection(true);
     render();
-    scheduleDailyNotification();
   } catch (error) {
     const saved = state.payload || readSavedPayload();
     if (!saved) throw error;
@@ -306,64 +303,6 @@ const ekyc = data.v[4] + data.v[5];
 return `SPSR Nellore PACS Voter & e-KYC progress, ${scope === "district" ? "district" : `${scope} division`}, as on ${dash.date}: ${data.reported}/${data.n} PACS reported, e-KYC ${percentage(ekyc, total)}%, eligible ${percentage(eligible, total)}%.`;
 }
 
-function dailyNotificationText() {
-  const dash = state.payload.dashboard;
-  const nellorePending = dash.div.Nellore.n - dash.div.Nellore.reported;
-  const kavaliPending = dash.div.Kavali.n - dash.div.Kavali.reported;
-  if (dash.district.reported === dash.district.n) {
-    return "eKYC format uploaded successfully. You can check progress.";
-  }
-  return `Nellore: ${dash.div.Nellore.reported}/${dash.div.Nellore.n} uploaded, ${nellorePending} pending. Kavali: ${dash.div.Kavali.reported}/${dash.div.Kavali.n} uploaded, ${kavaliPending} pending.`;
-}
-
-async function showDailyNotification() {
-  if (!("Notification" in window) || Notification.permission !== "granted" || !state.payload) return;
-  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-  const sentKey = `pacsNotificationSent:${today}`;
-  if (localStorage.getItem(sentKey)) return;
-  try {
-    const registration = await navigator.serviceWorker.ready;
-    await registration.showNotification("SPSR Nellore PACS progress", {
-      body: dailyNotificationText(),
-      icon: "icons/icon-192.png",
-      badge: "icons/icon-192.png",
-      tag: "pacs-daily-progress",
-      data: { url: "./" }
-    });
-    localStorage.setItem(sentKey, "1");
-  } catch (error) {
-    showMessage(`Notification could not be shown: ${error.message}`, true);
-  }
-}
-
-function scheduleDailyNotification() {
-  clearTimeout(notificationTimer);
-  if (!("Notification" in window) || Notification.permission !== "granted" ||
-      localStorage.getItem(NOTIFICATION_KEY) !== "1") return;
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit",
-    hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"
-  }).formatToParts(new Date());
-  const value = type => Number(parts.find(part => part.type === type).value);
-  const current = Date.UTC(value("year"), value("month") - 1, value("day"), value("hour"), value("minute"), value("second"));
-  let target = Date.UTC(value("year"), value("month") - 1, value("day"), 18, 30, 0);
-  if (target <= current) target += 86400000;
-  notificationTimer = setTimeout(async () => {
-    await loadDashboard().catch(() => {});
-    await showDailyNotification();
-    scheduleDailyNotification();
-  }, Math.max(1000, target - current));
-}
-
-function updateNotificationButton() {
-  const enabled = "Notification" in window && Notification.permission === "granted" &&
-    localStorage.getItem(NOTIFICATION_KEY) === "1";
-  $("notificationButton").textContent = enabled
-    ? "🔔 Daily 6:30 PM notification enabled"
-    : "🔔 Enable 6:30 PM daily notification";
-  $("notificationButton").classList.toggle("enabled", enabled);
-}
-
 function trackNavigationViewport() {
   const nav = document.querySelector(".bottom-nav");
   const viewport = window.visualViewport;
@@ -379,25 +318,6 @@ function trackNavigationViewport() {
   viewport.addEventListener("resize", update);
   viewport.addEventListener("scroll", update);
   update();
-}
-
-async function enableBackgroundCapability() {
-  let background = "running";
-  try {
-    if (navigator.storage && navigator.storage.persist) {
-      await navigator.storage.persist();
-    }
-    const registration = await navigator.serviceWorker.ready;
-    if ("periodicSync" in registration) {
-      await registration.periodicSync.register("pacs-daily-progress", {
-        minInterval: 12 * 60 * 60 * 1000
-      });
-      background = "supported";
-    }
-  } catch (error) {
-    console.warn("Background sync is unavailable:", error);
-  }
-  return background;
 }
 
 function snapshotBlob() {
@@ -735,47 +655,6 @@ function init() {
     $("pendingInline").hidden = true;
     $("pendingLink").setAttribute("aria-expanded", "false");
   });
-  $("notificationButton").addEventListener("click", async () => {
-    if (!("Notification" in window)) {
-      showMessage("This browser does not support notifications.", true);
-      return;
-    }
-    const permission = await Notification.requestPermission();
-    if (permission === "granted") {
-      localStorage.setItem(NOTIFICATION_KEY, "1");
-      updateNotificationButton();
-      scheduleDailyNotification();
-      const background = await enableBackgroundCapability();
-      if (state.installPrompt) {
-        try {
-          if (window.matchMedia("(min-width: 800px)").matches) {
-            localStorage.setItem(DESKTOP_INSTALL_KEY, "1");
-          } else {
-            localStorage.removeItem(DESKTOP_INSTALL_KEY);
-          }
-          state.installPrompt.prompt();
-          const choice = await state.installPrompt.userChoice;
-          if (choice.outcome === "accepted") {
-            state.installPrompt = null;
-            $("installButton").hidden = true;
-            showMessage("Installed. Notification and supported background syncing are enabled.");
-          } else {
-            showMessage("Notification enabled, but installation was cancelled. Press the button again to install.");
-          }
-        } catch (error) {
-          showMessage(`Notification enabled. Use the + button to finish installation. (${error.message})`);
-        }
-      } else {
-        showMessage(background === "supported"
-          ? "Notification and background syncing enabled. App is ready; use Add to Home Screen if installation is not automatic."
-          : "Notification enabled. Use Add to Home Screen to install; keep the app running for the exact 6:30 PM alert.");
-      }
-    } else {
-      localStorage.removeItem(NOTIFICATION_KEY);
-      updateNotificationButton();
-      showMessage("Notification permission was not granted.", true);
-    }
-  });
   $("snapshotDownload").addEventListener("click", async () => {
     const blob = await snapshotBlob();
     const link = document.createElement("a");
@@ -880,19 +759,13 @@ function init() {
     if (choice.outcome === "accepted") {
       state.installPrompt = null;
       $("installButton").hidden = true;
-      showMessage("App installed. Open it and allow notifications if your device asks.");
+      showMessage("App installed.");
     } else {
       showMessage("Installation was cancelled. You can press Install again.");
     }
   });
   window.addEventListener("appinstalled", () => {
     $("installButton").hidden = true;
-    if ("Notification" in window && Notification.permission === "granted") {
-      localStorage.setItem(NOTIFICATION_KEY, "1");
-      updateNotificationButton();
-      scheduleDailyNotification();
-      enableBackgroundCapability();
-    }
   });
   const openPlan = open => {
     $("apCard").setAttribute("aria-expanded", String(open));
@@ -908,7 +781,6 @@ function init() {
     $(id).querySelectorAll("button").forEach(item => item.classList.toggle("active", item === button));
     renderActionPlan();
   }));
-  updateNotificationButton();
   trackNavigationViewport();
   $("pendingInline").hidden = true;
   showScreen("dashboard");
