@@ -345,7 +345,9 @@ async function sendImage(canvas, name, text, share) {
   const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
   if (!share) return save(blob, name);
   const files = [new File([blob], name, { type: "image/png" })];
-  if (navigator.canShare?.({ files })) return navigator.share({ files, text }).catch(() => {});
+  if (navigator.canShare?.({ files })) {
+    try { return await navigator.share({ files, text }); } catch (error) { if (error.name === "AbortError") return; }
+  }
   save(blob, name);
   window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener");
   showMessage("Image downloaded. Attach it in WhatsApp.");
@@ -426,6 +428,8 @@ function init() {
   setInterval(() => { if (!document.hidden && navigator.onLine) load(); }, 15 * 60 * 1000);
 }
 
+// Inside the Google Site, which already has its own header and menus.
+if (new URLSearchParams(location.search).has("embed")) document.body.classList.add("embed");
 init();
 
 document.querySelectorAll('header img').forEach(img => {

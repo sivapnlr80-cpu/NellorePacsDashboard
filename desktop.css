@@ -49,3 +49,4 @@ main { max-width: 1280px; margin: 0 auto; padding: 0 16px; }
 .report { margin: 0; }
 @media (max-width: 800px) { .cards, .reports { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .toolbar { flex-direction: row; flex-wrap: nowrap; justify-content: space-between; align-items: center; } .toolbar > div:first-child { flex: 1; }
+body.embed .app-header, body.embed .tabs a[target] { display: none; }
