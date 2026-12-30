@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0b7a3b">
+  <meta name="description" content="SPSR Nellore PACS desktop dashboard">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="desktop.css">
+  <title>SPSR Nellore PACS Dashboard</title>
+</head>
+<body>
+  <header class="app-header">
+    <div class="tricolour" aria-hidden="true"></div>
+    <img src="assets/sahakar-brand.png" alt="Sahakar - Connecting Cooperatives">
+    <div class="header-copy">
+      <h1><span>COOPERATION DEPARTMENT</span>SPSR NELLORE DISTRICT</h1>
+      <p>PACS DAILY REPORT • CONSOLIDATION • MONITOR • REVIEW</p>
+    </div>
+    <div class="header-side">
+      <img class="dco-photo" src="assets/dco-photo.webp" alt="Sri B. Gurappa, District Cooperative Officer, Nellore" width="300" height="400">
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <a href="#home" class="active">Dashboard</a>
+    <a href="#reports">Reports</a>
+    <a href="https://sites.google.com/view/spsrnellore-dailyprogress/home" target="_blank" rel="noopener">Upload / Maps ↗</a>
+  </nav>
+  <main>
+    <section class="toolbar">
+      <div>
+        <span id="connectionStatus" class="status">Connecting…</span>
+        <strong id="reportDate">Latest report</strong>
+      </div>
+      <div class="toolbar-actions">
+        <label class="date-field"><span>Date</span><input id="reportDateInput" type="date"></label>
+        <button id="refreshButton" class="icon-button" type="button" aria-label="Refresh dashboard">↻</button>
+      </div>
+    </section>
+    <p id="message" class="message" role="status" hidden></p>
+    <div id="view"></div>
+    <canvas id="snapshotCanvas" width="1080" height="1500" hidden></canvas>
+  </main>
+  
+  <div id="print"></div>
+  <script src="desktop.js"></script>
+</body>
+</html>
