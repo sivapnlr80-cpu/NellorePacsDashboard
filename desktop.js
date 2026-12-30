@@ -214,7 +214,7 @@ function topics() {
   if (B.length) {
     const rows = B.map(r => {
       const days = Number(r["days eod pending"]) || 0;
-      return { name: r["pacs name"], div: r.division, pending: days > EOD_OK, order: -days,
+      return { name: r["pacs name"].replace(/,+$/, ""), div: r.division, pending: days > EOD_OK, order: -days,
         cells: [r["dynamic eod date"], days, r["reasons for delay in eod"] || (days > EOD_OK ? ticketNote(r["erp id"]) : "")] };
     }).sort((a, b) => a.order - b.order);
     make("eod", { rows, cols: ["EOD date", "Days", "Reason"] });
@@ -226,12 +226,13 @@ function topics() {
   const dash = state.payload?.dashboard;
   if (dash) {
     const rows = dash.rows.map(modelRow).map(r => ({ name: short(r.name), div: r.div, order: r.reported ? r.pct : -1,
-      pending: !r.reported || r.pct < TARGET, m: r.total, k: r.ekyc,
+      pending: !r.reported || r.pct < TARGET, m: r.total, k: r.ekyc, el: r.eligible, full: r.name,
       cells: r.reported ? [r.total, r.ekyc, r.total - r.ekyc, `${r.pct}%`] : ["-", "-", "-", "Not uploaded"] }))
       .sort((a, b) => a.order - b.order);
     make("ekyc", { rows, cols: ["Members", "Done", "Balance", "%"] });
     const sum = (list, key) => list.reduce((s, r) => s + r[key], 0);
     const members = sum(rows, "m"), done = sum(rows, "k");
+    out.ekyc.kpis = [[members, "Members"], [done, "e-KYC done"], [members - done, "Pending"], [sum(rows, "el"), "Eligible voters"]];
     out.ekyc.pct = percentage(done, members);
     out.ekyc.big = `${out.ekyc.pct}%`;
     out.ekyc.line = `${n(done)} of ${n(members)} members · ${n(members - done)} pending`;
@@ -270,12 +271,57 @@ const shown = d => d.rows.filter(r => (state.bucket ? inBucket(r, state.bucket) 
   r.name.toLowerCase().includes(state.q));
 
 function listHtml(d) {
+  if (d.key === "ekyc" && state.only === "state") return stateHtml(d);
   const rows = shown(d);
   if (!rows.length) return `<p class="muted">Nothing here.</p>`;
   const extra = d.key === "tickets";
   const cell = v => `<td class="${typeof v === "number" ? "num" : ""}">${esc(typeof v === "number" ? n(v) : v)}</td>`;
   return `<table><thead><tr>${["S.No", "PACS", "Division", ...d.cols, ...(extra ? ["Subject"] : [])].map(h => `<th>${h}</th>`).join("")}</tr></thead>
     <tbody>${rows.map((r, i) => `<tr><td>${i + 1}</td><td><b>${esc(r.name)}</b></td><td>${esc(r.div)}</td>${r.cells.map(cell).join("")}${extra ? cell(r.subject) : ""}</tr>`).join("")}</tbody></table>`;
+}
+
+const nameKey = s => s.toLowerCase().replace(/pacs|[^a-z0-9]/g, "");
+
+// The State_eKYC sheet: dates in the first row, then PACS, A class, Associate, e-KYC done.
+function stateData(d) {
+  const sheet = state.eod?.state;
+  if (!sheet?.length) return null;
+  const ours = Object.fromEntries(d.rows.map(r => [nameKey(r.full), r]));
+  const rows = sheet.slice(2).filter(r => r[0]).map(r => {
+    const mine = ours[nameKey(r[0])], members = Number(r[1]) + Number(r[2]), done = Number(r[3]);
+    return { name: short(r[0]), div: mine?.div || "", members, done, mine, diff: mine && mine.order >= 0 ? mine.k - done : null };
+  }).sort((a, b) => Math.abs(b.diff ?? 0) - Math.abs(a.diff ?? 0));
+  return { date: sheet[0][1], asOn: sheet[0][3], rows };
+}
+
+function stateHtml(d) {
+  const s = stateData(d);
+  if (!s) return `<p class="muted">State figures are not available from the data service yet.</p>`;
+  const total = (list, f) => list.reduce((t, r) => t + f(r), 0);
+  const members = total(s.rows, r => r.members), done = total(s.rows, r => r.done);
+  const mine = d.kpis[1][0], mineMembers = d.kpis[0][0];
+  const rows = s.rows.filter(r => (!state.div || r.div === state.div) && r.name.toLowerCase().includes(state.q));
+  const num = v => `<td class="num">${v === null || v === undefined ? "-" : n(v)}</td>`;
+  return `${tiles([[`${percentage(done, members)}%`, `State (${s.date})`], [`${percentage(mine, mineMembers)}%`, `District (${s.asOn})`],
+    [done, "State e-KYC done"], [mine - done, "District minus State"]])}
+    <table><thead><tr>${["S.No", "PACS", "Division", "State done", "District done", "Difference"].map(h => `<th>${h}</th>`).join("")}</tr></thead>
+    <tbody>${rows.map((r, i) => `<tr><td>${i + 1}</td><td><b>${esc(r.name)}</b></td><td>${esc(r.div)}</td>${num(r.done)}${num(r.diff === null ? null : r.mine.k)}${num(r.diff)}</tr>`).join("")}</tbody></table>`;
+}
+
+const tiles = list => `<div class="buckets">${list.map(([v, label]) => `<span><b>${typeof v === "number" ? n(v) : v}</b><small>${label}</small></span>`).join("")}</div>`;
+
+function performance(d) {
+  if (d.key !== "eod" && d.key !== "ekyc") return "";
+  const item = (r, v) => `<li><span>${esc(r.name)} <em>${esc(r.div)}</em></span><b>${v}</b></li>`;
+  const box = (title, tone, body) => `<div class="${tone}"><h3>${title}</h3>${body}</div>`;
+  if (d.key === "ekyc") {
+    const done = d.rows.filter(r => r.order >= 0).sort((a, b) => a.order - b.order);
+    const list = l => `<ol>${l.map(r => item(r, `${r.order}%`)).join("")}</ol>`;
+    return `<div class="perf">${box("Best 5", "best", list(done.slice(-5).reverse()))}${box("Least 5", "least", list(done.slice(0, 5)))}</div>`;
+  }
+  const best = d.rows.filter(r => r.cells[1] === 0);
+  return `<div class="perf">${box(`Best: EOD as on date (${best.length})`, "best", `<p>${best.map(r => esc(r.name)).join(", ")}</p>`)}
+    ${box("Least 5", "least", `<ol>${d.rows.slice(0, 5).map(r => item(r, `${r.cells[1]} days`)).join("")}</ol>`)}</div>`;
 }
 
 function planHtml() {
@@ -287,8 +333,8 @@ function planHtml() {
 }
 
 function detail(d) {
-  const tabs = [["pending", `${PENDING_LABEL[d.key]} (${d.rows.filter(r => r.pending).length})`], ["all", `All (${d.total})`]];
-  return `<section class="detail"><div class="bar"><h2>${TITLES[d.key]}</h2><span><b>${d.big}</b> ${d.line}</span></div>${d.key === "ekyc" ? planHtml() : ""}${d.key === "eod" ? bucketTiles(d, "button") : ""}
+  const tabs = [["pending", `${PENDING_LABEL[d.key]} (${d.rows.filter(r => r.pending).length})`], ["all", `All (${d.total})`], ...(d.key === "ekyc" ? [["state", "State vs District"]] : [])];
+  return `<section class="detail"><div class="bar"><h2>${TITLES[d.key]}</h2><span><b>${d.big}</b> ${d.line}</span></div>${d.key === "ekyc" ? planHtml() : ""}${d.key === "eod" ? bucketTiles(d, "button") : ""}${d.key === "ekyc" ? tiles(d.kpis) : ""}${performance(d)}
     <div class="controls"><div class="chips">${tabs.map(([v, l]) => `<button type="button" data-only="${v}" class="${!state.bucket && state.only === v ? "active" : ""}">${l}</button>`).join("")}</div>
     <div class="tools"><select id="div"><option value="">All divisions</option>${d.divs.map(([x]) => `<option ${state.div === x ? "selected" : ""}>${x}</option>`).join("")}</select>
     <input id="q" type="search" placeholder="Search PACS" value="${esc(state.q)}"></div></div><div id="list">${listHtml(d)}</div></section>`;
