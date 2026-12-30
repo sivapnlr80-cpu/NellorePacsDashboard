@@ -190,7 +190,11 @@ function topics() {
   };
 
   if (S.length) {
-    const rows = S.map(r => {
+    // Kandukur is left out; societies missing from the audit sheet (Gudur, Chillakur and Kota mandals) come from the EOD sheet.
+    const listed = new Set(S.map(r => r["pacs id"]));
+    const added = B.filter(r => !listed.has(r["erp id"])).map(r => ({ "pacs id": r["erp id"], pacs_name: r["pacs name"],
+      division: r.division, status: r["final audit stage"], "reason for pendency": r["stage remark"] }));
+    const rows = [...S, ...added].filter(r => !/kandukur/i.test(r.division)).map(r => {
       const pending = !/^completed$/i.test(r.status);
       const why = [r["reason for pendency"], ticketNote(r["pacs id"]), r["ticket no. if any"]].filter(Boolean).join(" · ");
       return { name: r.pacs_name, div: r.division, pending, cells: [r.status, why || (pending ? "Reason not entered" : "")] };
