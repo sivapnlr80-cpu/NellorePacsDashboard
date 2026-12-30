@@ -64,3 +64,8 @@ body.embed .app-header, body.embed .tabs a[target] { display: none; }
 #list { max-height: max(240px, calc(100vh - 150px)); overflow: auto; }
 #list th { position: sticky; top: 0; }
 #top { position: fixed; right: 18px; bottom: 18px; z-index: 20; border: 1px solid var(--green); border-radius: 999px; padding: 10px 16px; font-weight: 700; color: var(--green); background: rgba(255, 255, 255, .55); backdrop-filter: blur(4px); cursor: pointer; }
+.card h4 { margin: 8px 0 0; font-size: 13px; color: #b42335; } .card h4 + ul { margin-top: 2px; font-size: 12px; }
+.types-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0; }
+.types-row button { text-align: left; border: 1px solid var(--line); border-radius: 10px; background: #fffaf0; padding: 8px 12px; cursor: pointer; }
+.types-row button.active { outline: 2px solid #f59e0b; } .types-row b, .types-row small { display: block; } .types-row b { font-size: 18px; } .types-row small { color: var(--muted); }
+.types-row i { display: block; height: 7px; background: var(--line); border-radius: 9px; margin-top: 6px; } .types-row u { display: block; height: 100%; background: #f59e0b; border-radius: 9px; }

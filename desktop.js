@@ -1,6 +1,6 @@
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyP76tfLHwEEQFjD7PbMl5AntE7Ve2dWr5NElHurIDS_DLeUh9wAYLoDgB_sqM-dQlJ/exec";
 const CACHE_KEY = "pacsDashboardDataV2";
-const state = { payload: null, eod: null, snapshotScope: "district", only: "pending", div: "", q: "", bucket: "" };
+const state = { payload: null, eod: null, snapshotScope: "district", only: "pending", div: "", q: "", bucket: "", type: "" };
 const $ = id => document.getElementById(id);
 function formatNumber(value) {
   return new Intl.NumberFormat("en-IN").format(Number(value) || 0);
@@ -225,8 +225,9 @@ function topics() {
 
   const dash = state.payload?.dashboard;
   if (dash) {
+    const ceded = Object.fromEntries((state.payload.ekyc?.rows || []).map(r => [nameKey(r.name), r.ced ? "Ceded" : "Affiliated"]));
     const rows = dash.rows.map(modelRow).map(r => ({ name: short(r.name), div: r.div, order: r.reported ? r.pct : -1,
-      pending: !r.reported || r.pct < TARGET, m: r.total, k: r.ekyc, el: r.eligible, full: r.name,
+      pending: !r.reported || r.pct < TARGET, m: r.total, k: r.ekyc, el: r.eligible, full: r.name, type: ceded[nameKey(r.name)] || "",
       cells: r.reported ? [r.total, r.ekyc, r.total - r.ekyc, `${r.pct}%`] : ["-", "-", "-", "Not uploaded"] }))
       .sort((a, b) => a.order - b.order);
     make("ekyc", { rows, cols: ["Members", "Done", "Balance", "%"] });
@@ -237,6 +238,10 @@ function topics() {
     out.ekyc.big = `${out.ekyc.pct}%`;
     out.ekyc.line = `${n(done)} of ${n(members)} members · ${n(members - done)} pending`;
     out.ekyc.divs = ["Nellore", "Kavali"].map(d => { const l = rows.filter(r => r.div === d); const p = percentage(sum(l, "k"), sum(l, "m")); return [d, `${p}%`, p]; });
+    out.ekyc.types = ["Affiliated", "Ceded"].map(type => {
+      const l = rows.filter(r => r.type === type), m = sum(l, "m"), k = sum(l, "k");
+      return { type, pct: percentage(k, m), pacs: l.length, members: m, done: k };
+    }).filter(x => x.pacs);
     const notIn = rows.filter(r => r.order < 0).length;
     out.ekyc.note = `${out.ekyc.done} of ${out.ekyc.total} PACS reached ${TARGET}%${notIn ? ` · ${notIn} not uploaded` : ""}`;
   }
@@ -263,11 +268,13 @@ function cards(t) {
     if (!d) return `<article class="card"><h2>${TITLES[key]}</h2><p class="muted">Loading…</p></article>`;
     return `<a class="card ${key} ${key === selected() ? "on" : ""}" href="#${key}"><h2>${TITLES[key]}<i>›</i></h2><strong>${d.big}</strong><p>${d.line}</p>
       <div class="meter"><i style="width:${Math.min(d.pct, 100)}%"></i></div>
-      <ul>${d.divs.map(([name, v]) => `<li><span>${name}</span><b>${v}</b></li>`).join("")}</ul>${key === "eod" ? bucketTiles(d, "span") : `<p class="muted">${esc(d.note)}</p>`}</a>`;
+      <ul>${d.divs.map(([name, v]) => `<li><span>${name}</span><b>${v}</b></li>`).join("")}</ul>${key === "eod" ? bucketTiles(d, "span") + `<h4>Least performance</h4><ul>${d.rows.slice(0, 5).map(r => `<li><span>${esc(r.name)}</span><b>${r.cells[1]} d</b></li>`).join("")}</ul>` : ""}
+      ${key === "ekyc" ? `<ul class="types">${d.types.map(x => `<li><span>${x.type} (${x.pacs})</span><b>${x.pct}%</b></li>`).join("")}</ul>` : ""}
+      ${key === "eod" ? "" : `<p class="muted">${esc(d.note)}</p>`}</a>`;
   }).join("")}</div>`;
 }
 
-const shown = d => d.rows.filter(r => (state.bucket ? inBucket(r, state.bucket) : state.only !== "pending" || r.pending) && (!state.div || r.div === state.div) &&
+const shown = d => d.rows.filter(r => (state.bucket ? inBucket(r, state.bucket) : state.only !== "pending" || r.pending) && (!state.div || r.div === state.div) && (!state.type || r.type === state.type) &&
   r.name.toLowerCase().includes(state.q));
 
 function listHtml(d) {
@@ -310,6 +317,9 @@ function stateHtml(d) {
 
 const tiles = list => `<div class="buckets">${list.map(([v, label]) => `<span><b>${typeof v === "number" ? n(v) : v}</b><small>${label}</small></span>`).join("")}</div>`;
 
+const typeTiles = d => `<div class="types-row">${d.types.map(x => `<button type="button" data-type="${x.type}" class="${state.type === x.type ? "active" : ""}">
+  <b>${x.type} · ${x.pct}%</b><small>${x.pacs} PACS · ${n(x.done)} of ${n(x.members)} · pending ${n(x.members - x.done)}</small><i><u style="width:${Math.min(x.pct, 100)}%"></u></i></button>`).join("")}</div>`;
+
 function performance(d) {
   if (d.key !== "eod" && d.key !== "ekyc") return "";
   const item = (r, v) => `<li><span>${esc(r.name)} <em>${esc(r.div)}</em></span><b>${v}</b></li>`;
@@ -334,7 +344,7 @@ function planHtml() {
 
 function detail(d) {
   const tabs = [["pending", `${PENDING_LABEL[d.key]} (${d.rows.filter(r => r.pending).length})`], ["all", `All (${d.total})`], ...(d.key === "ekyc" ? [["state", "State vs District"]] : [])];
-  return `<section class="detail"><div class="bar"><h2>${TITLES[d.key]}</h2><span><b>${d.big}</b> ${d.line}</span></div>${d.key === "ekyc" ? planHtml() : ""}${d.key === "eod" ? bucketTiles(d, "button") : ""}${d.key === "ekyc" ? tiles(d.kpis) : ""}${performance(d)}
+  return `<section class="detail"><div class="bar"><h2>${TITLES[d.key]}</h2><span><b>${d.big}</b> ${d.line}</span></div>${d.key === "ekyc" ? planHtml() : ""}${d.key === "eod" ? bucketTiles(d, "button") : ""}${d.key === "ekyc" ? tiles(d.kpis) + typeTiles(d) : ""}${performance(d)}
     <div class="controls"><div class="chips">${tabs.map(([v, l]) => `<button type="button" data-only="${v}" class="${!state.bucket && state.only === v ? "active" : ""}">${l}</button>`).join("")}</div>
     <div class="tools"><select id="div"><option value="">All divisions</option>${d.divs.map(([x]) => `<option ${state.div === x ? "selected" : ""}>${x}</option>`).join("")}</select>
     <input id="q" type="search" placeholder="Search PACS" value="${esc(state.q)}"></div></div><div id="list">${listHtml(d)}</div></section>`;
@@ -457,13 +467,14 @@ const busy = () => document.activeElement?.id === "q";
 
 function init() {
   try { Object.assign(state, JSON.parse(localStorage.getItem(CACHE_KEY)) || {}); } catch {}
-  addEventListener("hashchange", () => { Object.assign(state, { only: "pending", div: "", q: "", bucket: "" }); render(); });
+  addEventListener("hashchange", () => { Object.assign(state, { only: "pending", div: "", q: "", bucket: "", type: "" }); render(); });
   $("refreshButton").addEventListener("click", () => load());
   $("reportDateInput").addEventListener("change", e => load(e.target.value.split("-").reverse().join("-")));
   $("view").addEventListener("click", e => {
     const b = e.target.closest("button");
     if (!b) return;
     if (b.dataset.only) { Object.assign(state, { only: b.dataset.only, bucket: "" }); render(); }
+    if (b.dataset.type) { Object.assign(state, { type: state.type === b.dataset.type ? "" : b.dataset.type, only: "all" }); render(); }
     if (b.dataset.bucket) { state.bucket = state.bucket === b.dataset.bucket ? "" : b.dataset.bucket; render(); }
     if (b.dataset.report) runReport(b.dataset.report, b.dataset.as).catch(() => showMessage("Report failed. Try again."));
     if (b.dataset.poster) {
