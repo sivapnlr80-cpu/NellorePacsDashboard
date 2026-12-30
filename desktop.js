@@ -485,6 +485,8 @@ function init() {
 
 // Inside the Google Site, which already has its own header and menus.
 if (new URLSearchParams(location.search).has("embed")) document.body.classList.add("embed");
+addEventListener("scroll", () => { $("top").hidden = scrollY < 300; });
+$("top").addEventListener("click", () => { scrollTo({ top: 0, behavior: "smooth" }); $("list")?.scrollTo({ top: 0 }); });
 init();
 
 document.querySelectorAll('header img').forEach(img => {
