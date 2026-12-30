@@ -1,7 +1,6 @@
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyP76tfLHwEEQFjD7PbMl5AntE7Ve2dWr5NElHurIDS_DLeUh9wAYLoDgB_sqM-dQlJ/exec";
-const CACHE_KEY = "pacsDashboardDataV1";
-const state = { payload: null, eod: null, filter: "all", sort: "low", query: "", listMode: "performance",
-  eodBucket: "all", snapshotScope: "district", installPrompt: null };
+const CACHE_KEY = "pacsDashboardDataV2";
+const state = { payload: null, eod: null, snapshotScope: "district", installPrompt: null, only: "pending", div: "", q: "" };
 const $ = id => document.getElementById(id);
 const DESKTOP_INSTALL_KEY = "pacsDesktopInstallV1";
 const FULL_SITE_URL = "https://sites.google.com/view/spsrnellore-dailyprogress/home";
@@ -20,11 +19,9 @@ if (window.matchMedia("(display-mode: standalone)").matches &&
 function formatNumber(value) {
   return new Intl.NumberFormat("en-IN").format(Number(value) || 0);
 }
-
 function percentage(done, total) {
   return total ? Math.round(done * 1000 / total) / 10 : 0;
 }
-
 function modelRow(row) {
   if (!row || !row.v) return { ...row, reported: false, total: 0, eligible: 0, ekyc: 0, pct: null };
   const v = row.v;
@@ -33,28 +30,9 @@ function modelRow(row) {
   const ekyc = v[4] + v[5];
   return { ...row, reported: true, total, eligible, ekyc, pct: percentage(ekyc, total) };
 }
-
-function showMessage(text, isError = false) {
-  const message = $("message");
-  message.textContent = text;
-  message.hidden = !text;
-  message.style.color = isError ? "#a11d2b" : "";
-  message.style.background = isError ? "#fff0f2" : "";
-}
-
-function setConnection(online) {
-  const status = $("connectionStatus");
-  status.textContent = online ? "Live data" : "Offline · saved data";
-  status.className = `status ${online ? "online" : "offline"}`;
-}
-
-function requestDashboard(date = "") {
-  return requestJsonp("dashboard", date);
-}
-
 function requestJsonp(api, date = "") {
   return new Promise((resolve, reject) => {
-    const callback = `pacsCallback${Date.now()}`;
+    const callback = `pacsCallback${Date.now()}_${Math.floor(Math.random() * 1e9)}`;
     const script = document.createElement("script");
     const timeout = setTimeout(() => finish(new Error("Dashboard request timed out.")), 25000);
 
@@ -71,118 +49,6 @@ function requestJsonp(api, date = "") {
     document.head.appendChild(script);
   });
 }
-
-function savePayload(payload) {
-  try { localStorage.setItem(CACHE_KEY, JSON.stringify(payload)); } catch (error) {
-    console.warn("Could not cache dashboard data.", error);
-  }
-}
-
-function readSavedPayload() {
-  try { return JSON.parse(localStorage.getItem(CACHE_KEY)); } catch (error) { return null; }
-}
-
-async function loadEodData(force = false) {
-  if (state.eod && !force) return state.eod;
-  const response = await requestJsonp("eod");
-  state.eod = { ...response.eod, updatedAt: response.updatedAt };
-  return state.eod;
-}
-
-async function loadDashboard(date = "", quiet = false) {
-  $("refreshButton").classList.add("loading");
-  if (!quiet) showMessage("");
-  try {
-    const payload = await requestDashboard(date);
-    state.payload = payload;
-    savePayload(payload);
-    setConnection(true);
-    render();
-  } catch (error) {
-    const saved = state.payload || readSavedPayload();
-    if (!saved) throw error;
-    state.payload = saved;
-    setConnection(false);
-    showMessage("Live data is unavailable. Showing the last saved report.");
-    render();
-  } finally {
-    $("refreshButton").classList.remove("loading");
-  }
-}
-
-function totals() {
-  const dash = state.payload.dashboard;
-  const total = dash.district.v[0] + dash.district.v[1];
-  const eligible = dash.district.v[2] + dash.district.v[3];
-  const ekyc = dash.district.v[4] + dash.district.v[5];
-  return { ...dash.district, total, eligible, ekyc };
-}
-
-function renderSummary() {
-  const dash = state.payload.dashboard;
-  const sum = totals();
-  const ekycPct = percentage(sum.ekyc, sum.total);
-  $("reportDate").textContent = `As on ${dash.date}`;
-  const [day, month, year] = dash.date.split("-");
-  $("reportDateInput").value = `${year}-${month}-${day}`;
-  $("ekycValue").textContent = `${ekycPct}%`;
-  $("ekycDetail").textContent = `${formatNumber(sum.ekyc)} of ${formatNumber(sum.total)}`;
-  $("ekycMeter").style.width = `${Math.min(ekycPct, 100)}%`;
-  $("pendingValue").textContent = sum.n - sum.reported;
-  $("pendingDetail").textContent = `${dash.div.Nellore.n - dash.div.Nellore.reported} Nellore · ${dash.div.Kavali.n - dash.div.Kavali.reported} Kavali`;
-  $("ekycReportedKpi").textContent = `${sum.reported} / ${sum.n}`;
-  $("ekycReportedDetail").innerHTML = `<b>${percentage(sum.reported, sum.n)}%</b> reported`;
-  $("ekycDoneKpi").textContent = formatNumber(sum.ekyc);
-  $("ekycDoneDetail").innerHTML = `<b>${ekycPct}%</b> of members`;
-  $("eligibleKpi").textContent = formatNumber(sum.eligible);
-  $("eligibleDetail").innerHTML = `<b>${percentage(sum.eligible, sum.total)}%</b> of members`;
-  $("pendingEkycKpi").textContent = formatNumber(sum.total - sum.ekyc);
-  $("pendingEkycDetail").innerHTML = `<b>${percentage(sum.total - sum.ekyc, sum.total)}%</b> pending`;
-}
-
-function renderPendingInline() {
-  const list = $("pendingInlineList");
-  const pending = state.payload.dashboard.rows.filter(row => !row.v)
-    .sort((a, b) => a.div.localeCompare(b.div) || a.name.localeCompare(b.name));
-  $("pendingInlineTitle").textContent = `${pending.length} pending PACS`;
-  list.innerHTML = "";
-  let previous = "";
-  pending.forEach(row => {
-    if (row.div !== previous) {
-      const count = pending.filter(item => item.div === row.div).length;
-      list.insertAdjacentHTML("beforeend",
-        `<div class="division-heading"><span>${escapeHtml(row.div)} Division</span><b>${count} pending</b></div>`);
-      previous = row.div;
-    }
-    list.insertAdjacentHTML("beforeend",
-      `<article class="pacs-card name-only"><h3>${escapeHtml(row.name)}</h3></article>`);
-  });
-}
-
-function renderDivisionComparison() {
-  const divisions = state.payload.dashboard.div;
-  $("divisionComparison").innerHTML = ["Nellore", "Kavali"].map(name => {
-    const division = divisions[name];
-    const total = division.v[0] + division.v[1];
-    const eligible = division.v[2] + division.v[3];
-    const ekyc = division.v[4] + division.v[5];
-    const ineligible = division.v.slice(6, 14).reduce((sum, value) => sum + value, 0);
-    const pending = Math.max(0, total - ekyc);
-    const metrics = [
-      ["eligible", "Eligible Voters", eligible, percentage(eligible, total)],
-      ["ineligible", "In-Eligible Voters", ineligible, percentage(ineligible, total)],
-      ["ekyc", "eKYC Done", ekyc, percentage(ekyc, total)],
-      ["pending", "Pending eKYC", pending, percentage(pending, total)]
-    ];
-    return `<article class="division-compare-card">
-      <div class="division-compare-title"><span>${name}</span><small>${division.reported}/${division.n} PACS reported</small></div>
-      ${metrics.map(metric => `<div class="division-metric ${metric[0]}">
-        <span>${metric[1]}</span><i><b style="width:${Math.min(metric[3], 100)}%"></b></i><strong>${formatNumber(metric[2])}</strong>
-      </div>`).join("")}
-    </article>`;
-  }).join("");
-}
-
 function roundedRect(ctx, x, y, width, height, radius) {
   ctx.beginPath();
   ctx.moveTo(x + radius, y);
@@ -192,7 +58,6 @@ function roundedRect(ctx, x, y, width, height, radius) {
   ctx.arcTo(x, y, x + width, y, radius);
   ctx.closePath();
 }
-
 function renderSnapshot() {
   const canvas = $("snapshotCanvas");
   const ctx = canvas.getContext("2d");
@@ -292,7 +157,6 @@ function renderSnapshot() {
   ctx.fillStyle = "#33473b"; ctx.font = "700 24px Arial";
   ctx.fillText("SPSR NELLORE DISTRICT • PACS DASHBOARD", 64, 1460);
 }
-
 function snapshotText() {
   const dash = state.payload.dashboard;
 const scope = state.snapshotScope;
@@ -302,446 +166,275 @@ const eligible = data.v[2] + data.v[3];
 const ekyc = data.v[4] + data.v[5];
 return `SPSR Nellore PACS Voter & e-KYC progress, ${scope === "district" ? "district" : `${scope} division`}, as on ${dash.date}: ${data.reported}/${data.n} PACS reported, e-KYC ${percentage(ekyc, total)}%, eligible ${percentage(eligible, total)}%.`;
 }
-
-function trackNavigationViewport() {
-  const nav = document.querySelector(".bottom-nav");
-  const viewport = window.visualViewport;
-  if (!viewport || !nav) return;
-  const update = () => {
-    nav.classList.add("zoom-tracked");
-    nav.style.left = `${viewport.offsetLeft}px`;
-    nav.style.top = `${viewport.offsetTop + viewport.height}px`;
-    nav.style.width = `${viewport.width}px`;
-    nav.style.transform = "translateY(-100%)";
-    document.body.style.setProperty("--nav-height", `${nav.offsetHeight}px`);
-  };
-  viewport.addEventListener("resize", update);
-  viewport.addEventListener("scroll", update);
-  update();
-}
-
-function snapshotBlob() {
-  renderSnapshot();
-  return new Promise(resolve => $("snapshotCanvas").toBlob(resolve, "image/png"));
-}
-
-function renderTrend() {
-  const trend = state.payload.dashboard.trend.slice(-8);
-  if (!trend.length) {
-    $("trendChart").innerHTML = '<p class="empty">No trend data available.</p>';
-    return;
-  }
-  const points = trend.map(item => percentage(item.L, item.F));
-  const minimum = Math.max(0, Math.min(...points) - 10);
-  const maximum = Math.min(100, Math.max(...points) + 4);
-  $("trendChart").innerHTML = trend.map((item, index) => {
-    const height = 18 + ((points[index] - minimum) / Math.max(1, maximum - minimum)) * 82;
-    return `<div class="trend-day"><em>${points[index]}%</em><i style="height:${height}%"></i><b>${item.d}</b></div>`;
-  }).join("");
-  const previous = trend.length > 1 ? points[points.length - 2] : points[0];
-  const change = Math.round((points[points.length - 1] - previous) * 10) / 10;
-  $("trendChange").textContent = `${change > 0 ? "+" : ""}${change}%`;
-}
-
-function filteredRows() {
-  let rows = state.payload.dashboard.rows.map(modelRow);
-  if (state.filter === "pending") rows = rows.filter(row => !row.reported);
-  else if (state.filter !== "all") rows = rows.filter(row => row.div === state.filter);
-  if (state.query) rows = rows.filter(row => row.name.toLowerCase().includes(state.query));
-  return rows.sort((a, b) => {
-    if (state.filter === "pending") {
-      const divisionOrder = a.div.localeCompare(b.div);
-      if (divisionOrder) return divisionOrder;
-      return a.name.localeCompare(b.name);
-    }
-    if (state.sort === "name") return a.name.localeCompare(b.name);
-    const av = a.pct === null ? -1 : a.pct;
-    const bv = b.pct === null ? -1 : b.pct;
-    return state.sort === "high" ? bv - av || a.name.localeCompare(b.name) : av - bv || a.name.localeCompare(b.name);
-  });
-}
-
-function renderPacs() {
-  const rows = filteredRows();
-  const list = $("pacsList");
-  const template = $("pacsTemplate");
-  list.textContent = "";
-  list.classList.toggle("pacs-wise", state.listMode === "pacs");
-  $("listTitle").textContent = state.listMode === "pacs" ? `PACS-wise list (${rows.length})` :
-    state.filter === "pending" ? `Pending performance (${rows.length})` :
-    state.filter === "all" ? `PACS performance (${rows.length})` : `${state.filter} performance (${rows.length})`;
-
-  if (!rows.length) {
-    list.innerHTML = '<p class="empty">No PACS match this filter.</p>';
-    return;
-  }
-  let previousDivision = "";
-  rows.forEach(row => {
-    if (state.filter === "pending" && row.div !== previousDivision) {
-      const heading = document.createElement("div");
-      heading.className = "division-heading";
-      const divisionTotal = rows.filter(item => item.div === row.div).length;
-      heading.innerHTML = `<span>${escapeHtml(row.div)} Division</span><b>${divisionTotal} pending PACS</b>`;
-      list.appendChild(heading);
-      previousDivision = row.div;
-    }
-    const card = template.content.firstElementChild.cloneNode(true);
-    card.classList.toggle("pending", !row.reported);
-    card.querySelector("h3").textContent = row.name;
-    card.querySelector(".division").textContent = row.div;
-    card.querySelector(".percent").textContent = row.reported ? `${row.pct}%` : "PENDING";
-    card.querySelector(".pacs-meter i").style.width = `${row.pct || 0}%`;
-    card.querySelector(".pacs-meter i").style.background = row.pct >= 80 ? "#16a34a" : row.pct >= 50 ? "#f59e0b" : "#e14b55";
-    const stats = card.querySelectorAll(".pacs-stats span");
-    stats[0].innerHTML = `<b>${formatNumber(row.total)}</b> members`;
-    stats[1].innerHTML = `<b>${formatNumber(row.eligible)}</b> eligible`;
-    stats[2].innerHTML = `<b>${formatNumber(row.ekyc)}</b> e-KYC`;
-    if (state.filter === "pending") {
-      card.classList.add("name-only");
-      card.querySelector(".division").remove();
-      card.querySelector(".percent").remove();
-      card.querySelector(".pacs-meter").remove();
-      card.querySelector(".pacs-stats").remove();
-    }
-    list.appendChild(card);
-  });
-}
-
-// ---------- Action Plan & Achievement (targets fixed by the plan; e-KYC done comes from the daily progress) ----------
-const apView = { div: "All", type: "All" };
-function renderActionPlan() {
-  const plan = state.payload.actionPlan;
-  const panel = $("actionPlanPanel");
-  const tile = $("apCard");
-  const onDashboard = $("pacsSection").hidden && $("operationsSection").hidden;
-  if (!plan || plan.empty) { panel.hidden = true; tile.hidden = true; return; }
-  tile.hidden = !onDashboard;
-  panel.hidden = !onDashboard || tile.getAttribute("aria-expanded") !== "true";
-  const share = list => percentage(list.reduce((t, r) => t + r.done, 0), list.reduce((t, r) => t + r.m, 0));
-  const goalShare = list => percentage(list.reduce((t, r) => t + r.target, 0), list.reduce((t, r) => t + r.m, 0));
-  const short = plan.rows.reduce((t, r) => t + Math.max(0, r.target - r.done), 0);
-  $("apCardValue").textContent = `${share(plan.rows)}%`;
-  $("apCardDetail").textContent = `target ${goalShare(plan.rows)}% · balance ${formatNumber(short)}`;
-  const rows = plan.rows.filter(r => (apView.div === "All" || r.div === apView.div) &&
-    (apView.type === "All" || (apView.type === "Ceded") === r.ced));
-  const sum = rows.reduce((t, r) => {
-    t.m += r.m; t.target += r.target; t.done += r.done; t.comp += r.target > r.base ? Math.min(r.done, r.target) - r.base : 0;
-    t.bal += Math.max(0, r.target - r.done); t.due += r.base + Math.round((r.target - r.base) * plan.elapsed / plan.days);
-    return t;
-  }, { m: 0, target: 0, done: 0, comp: 0, bal: 0, due: 0 });
-  const achieved = r => percentage(r.done, r.m);
-  const gap = sum.done - sum.due;
-  const dayIndex = plan.hist && plan.hist.length ? plan.hist[plan.hist.length - 1].k : 0;
-  const step = (r, k) => r.base + Math.round((r.target - r.base) * k / plan.days);
-  const dayTarget = rows.reduce((t, r) => t + step(r, dayIndex || 1) - step(r, (dayIndex || 1) - 1), 0);
-  const dayDone = rows.reduce((t, r) => { const h = r.h || []; return h.length ? t + h[h.length - 1] - (h.length > 1 ? h[h.length - 2] : r.base) : t; }, 0);
-  const card = (tone, label, value, detail, meter) => `<article class="summary-card ${tone}"><span>${label}</span><strong>${value}</strong><small>${detail}</small>` +
-    (meter === undefined ? "" : `<div class="meter"><i style="width:${Math.max(0, Math.min(100, meter))}%"></i></div>`) + "</article>";
-  $("apAsOn").textContent = `As on ${plan.date} · baseline 21-12-2026`;
-  $("apKpis").innerHTML =
-    card("blue", "Target (e-KYC)", formatNumber(sum.target), `${goalShare(rows)}% of ${formatNumber(sum.m)} members`) +
-    card("green", "e-KYC done", formatNumber(sum.done), `done since 21-12: ${formatNumber(sum.comp)}`) +
-    card("amber", "Achievement", `${share(rows)}%`, `target ${goalShare(rows)}%`, share(rows)) +
-    card("blue", "Daily target", formatNumber(dayTarget), plan.hist && plan.hist.length && dayIndex ? `for ${plan.date}` : "plan starts 23-12") +
-    card("green", `Achieved on ${plan.date.slice(0, 5)}`, formatNumber(dayDone), dayIndex && dayTarget ? `${percentage(dayDone, dayTarget)}% of daily target` : "before the plan start") +
-    card("red", "Balance to target", formatNumber(sum.bal), plan.elapsed ? (gap >= 0 ? `ahead of due by ${formatNumber(gap)}` : `short of due by ${formatNumber(-gap)}`) : "plan starts 23-12");
-  const least = rows.filter(r => r.done < r.target)
-    .sort((a, b) => achieved(a) - achieved(b) || (b.target - b.done) - (a.target - a.done))
-    .slice(0, 5);
-  $("apLeast").innerHTML = least.length ? least.map(r => {
-    const p = achieved(r);
-    return `<li><div><b>${escapeHtml(r.name)}</b><small>${escapeHtml(r.div)} · ${r.ced ? "Ceded" : "Affiliated"} · balance ${formatNumber(r.target - r.done)}</small>` +
-      `<div class="meter"><i style="width:${Math.max(0, Math.min(100, p))}%"></i></div></div><strong>${p}%</strong></li>`;
-  }).join("") : "<li>All PACS in this view have reached the target.</li>";
-}
-
-function render() {
-  if (!state.payload || !state.payload.dashboard) return;
-  renderSummary();
-  renderActionPlan();
-  renderDivisionComparison();
-  renderPendingInline();
-  renderSnapshot();
-  renderDashboardOperationsKpis();
-  renderPacs();
-  if (state.payload.dashboard.note) showMessage(state.payload.dashboard.note);
-}
-
-function chooseFilter(filter) {
-  state.filter = filter;
-  state.listMode = "performance";
-  document.querySelectorAll(".filter").forEach(button => button.classList.toggle("active", button.dataset.filter === filter));
-  renderPacs();
-}
-
-function showScreen(screen) {
-  document.querySelectorAll(".dashboard-only").forEach(element => {
-    if (element.id !== "pendingInline") element.hidden = screen !== "dashboard";
-  });
-  if (screen !== "dashboard") $("pendingInline").hidden = true;
-  $("pacsSection").hidden = screen !== "ekyc";
-  $("operationsSection").hidden = screen !== "eod" && screen !== "tickets";
-  if (screen !== "dashboard") $("actionPlanPanel").hidden = true;
-  if (state.payload) renderActionPlan();
-}
-
-async function renderDashboardOperationsKpis() {
-  try {
-    const data = await loadEodData();
-    const rows = data.eod || [];
-    const header = rows[0] || [];
-    const body = rows.slice(1).filter(row => row.some(value => String(value ?? "").trim()));
-    const index = pattern => header.findIndex(value => pattern.test(String(value)));
-    const daysIndex = index(/days\s+eod\s+pending/i);
-    const auditIndex = index(/final\s+audit\s+stage/i);
-    const tickets = (data.tickets || []).slice(1).filter(row => row.some(value => String(value ?? "").trim())).length;
-    const ticketHeader = (data.tickets || [])[0] || [];
-    const ticketPacsIndex = ticketHeader.findIndex(value => /^pacs\s*name$/i.test(String(value).trim()));
-    const ticketPacsCount = ticketPacsIndex < 0 ? 0 : new Set(
-      (data.tickets || []).slice(1)
-        .map(row => String(row[ticketPacsIndex] || "").trim().toLowerCase())
-        .filter(Boolean)
-    ).size;
-    const knownDays = body.filter(row => Number.isFinite(Number(String(row[daysIndex] ?? "").replace(/,/g, ""))));
-    const upToDate = knownDays.filter(row => Number(String(row[daysIndex]).replace(/,/g, "")) === 0).length;
-    const auditDone = auditIndex < 0 ? 0 : body.filter(row =>
-      /complete|completed|done|final audit done/i.test(String(row[auditIndex] || ""))).length;
-    $("eodDashboardValue").textContent = `${upToDate} / ${knownDays.length}`;
-    $("eodDashboardDetail").innerHTML = `<b>${percentage(upToDate, knownDays.length)}%</b> up to date`;
-    $("eodDashboardMeter").style.width = `${percentage(upToDate, knownDays.length)}%`;
-    $("auditDashboardValue").textContent = auditDone;
-    $("auditDashboardDetail").textContent = "Out of 72 ePACS";
-    $("auditDashboardMeter").style.width = `${percentage(auditDone, body.length)}%`;
-    $("ticketsDashboardValue").textContent = tickets;
-    $("ticketsDashboardDetail").textContent = `Tickets — PACS: ${ticketPacsCount}`;
-    $("ticketsDashboardMeter").style.width = "100%";
-  } catch (error) {
-    $("eodDashboardValue").textContent = "—";
-    $("auditDashboardValue").textContent = "—";
-  }
-}
-
-function renderOperations(type) {
-  const table = $("operationsTable");
-  const title = type === "eod" ? "EOD data" : "Tickets data";
-  $("operationsTitle").textContent = title;
-  $("operationsStatus").textContent = "Loading data…";
-  $("eodKpis").hidden = type !== "eod";
-  table.innerHTML = "";
-  return loadEodData().then(data => {
-    let rows = (type === "eod" ? data.eod : data.tickets) || [];
-    if (type === "eod") {
-      rows = eodBucketRows(rows);
-    } else {
-      rows = ticketRows(rows);
-    }
-    const nonEmpty = rows.filter(row => row.some(value => String(value ?? "").trim()));
-    if (!nonEmpty.length) {
-      $("operationsStatus").textContent = `No ${title.toLowerCase()} available.`;
-      return;
-    }
-    const header = nonEmpty[0];
-    const body = nonEmpty.slice(1);
-    $("operationsStatus").textContent = `${body.length} ${type === "eod" ? "PACS" : "records"} • Updated ${new Date(data.updatedAt || Date.now()).toLocaleString("en-IN")}`;
-    table.innerHTML = `<thead><tr>${header.map(value => `<th>${escapeHtml(value)}</th>`).join("")}</tr></thead>` +
-      `<tbody>${body.map((row, rowIndex) => `<tr${type === "tickets" ? ` class="ticket-row" data-row="${rowIndex}" tabindex="0"` : ""}>${header.map((_, index) => {
-        const value = row[index] ?? "";
-        const numeric = /^-?\d[\d,]*(\.\d+)?%?$/.test(String(value).trim());
-        return `<td class="${numeric ? "numeric" : ""}">${escapeHtml(value)}</td>`;
-      }).join("")}</tr>${type === "tickets" ? `<tr class="ticket-subject" id="ticket-subject-${rowIndex}" hidden><td colspan="${header.length}">${escapeHtml(row.subject || "")}</td></tr>` : ""}`).join("")}</tbody>`;
-    table.querySelectorAll("th").forEach(cell => {
-      cell.style.width = `${100 / Math.max(1, header.length)}%`;
-    });
-    if (type === "tickets") {
-      const toggleTicket = row => {
-        const subject = $(`ticket-subject-${row.dataset.row}`);
-        subject.hidden = !subject.hidden;
-        row.classList.toggle("open", !subject.hidden);
-      };
-      table.querySelectorAll(".ticket-row").forEach(row => {
-        row.addEventListener("click", () => toggleTicket(row));
-        row.addEventListener("keydown", event => {
-          if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            toggleTicket(row);
-          }
-        });
-      });
-    }
-  }).catch(error => {
-    $("operationsStatus").textContent = `Unable to load ${title.toLowerCase()}: ${error.message}`;
-  });
-}
-
-function ticketRows(rows) {
-  if (!rows.length) return rows;
-  const header = rows[0];
-  const column = pattern => header.findIndex(value => pattern.test(String(value).trim()));
-  const ticket = column(/^ticket\s*id$/i);
-  const pacs = column(/^pacs\s*name$/i);
-  const moduleIndex = column(/^module$/i);
-  const status = column(/^status$/i);
-  const subject = column(/^subject$/i);
-  if ([ticket, pacs, moduleIndex, status, subject].some(index => index < 0)) return rows;
-  return [["Ticket ID", "PACS Name", "Module", "Status"], ...rows.slice(1)
-    .filter(row => String(row[ticket] || "").trim())
-    .map(row => Object.assign([row[ticket], row[pacs], row[moduleIndex], row[status]], { subject: row[subject] }))];
-}
-
-function eodBucketFor(days) {
-  if (days === 0) return "current";
-  if (days >= 1 && days <= 5) return "1-5";
-  if (days >= 6 && days <= 10) return "6-10";
-  return days > 30 ? "30+" : "invalid";
-}
-
-function eodBucketRows(rows) {
-  if (!rows.length) return rows;
-  const header = rows[0];
-  const nameIndex = header.findIndex(value => /^(pacs|pacs name|society|society name)$/i.test(String(value).trim()));
-  const dateIndex = header.findIndex(value => /dynamic\s+eod\s+date/i.test(String(value)));
-  const daysIndex = header.findIndex(value => /days\s+eod\s+pending/i.test(String(value)));
-  if (nameIndex < 0 || dateIndex < 0 || daysIndex < 0) return rows;
-  const body = rows.slice(1).filter(row => String(row[nameIndex] || "").trim() && !/^total\b/i.test(String(row[nameIndex])));
-  const counts = { current: 0, "1-5": 0, "6-10": 0, "30+": 0 };
-  body.forEach(row => {
-    const days = Number(String(row[daysIndex] ?? "").replace(/,/g, ""));
-    const bucket = eodBucketFor(days);
-    if (counts[bucket] !== undefined) counts[bucket]++;
-  });
-  $("eodCurrent").textContent = counts.current;
-  $("eodOneFive").textContent = counts["1-5"];
-  $("eodSixThirty").textContent = counts["6-10"];
-  $("eodOverThirty").textContent = counts["30+"];
-  document.querySelectorAll("#eodKpis button").forEach(button =>
-    button.classList.toggle("active", button.dataset.bucket === state.eodBucket));
-  const filtered = state.eodBucket === "all" ? body : body.filter(row => {
-    const days = Number(String(row[daysIndex] ?? "").replace(/,/g, ""));
-    return eodBucketFor(days) === state.eodBucket;
-  });
-  return [["PACS Name", "Dynamic EOD Date", "Days EOD Pending"],
-    ...filtered.map(row => [row[nameIndex], row[dateIndex], row[daysIndex]])];
-}
-
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, character => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   })[character]);
 }
 
-function init() {
-  const todayButton = $("refreshButton");
-  todayButton.addEventListener("click", () => loadDashboard().catch(error => showMessage(error.message, true)));
-  $("reportDateInput").addEventListener("change", event => {
-    const [year, month, day] = event.target.value.split("-");
-    if (year) loadDashboard(`${day}-${month}-${year}`).catch(error => showMessage(error.message, true));
-  });
-  $("searchInput").addEventListener("input", event => {
-    state.query = event.target.value.trim().toLowerCase();
-    renderPacs();
-  });
-  $("sortSelect").addEventListener("change", event => {
-    state.sort = event.target.value;
-    renderPacs();
-  });
-  document.querySelectorAll(".filter").forEach(button => button.addEventListener("click", () => chooseFilter(button.dataset.filter)));
-  $("pendingLink").addEventListener("click", () => {
-    renderPendingInline();
-    $("pendingInline").hidden = !$("pendingInline").hidden;
-    $("pendingLink").setAttribute("aria-expanded", String(!$("pendingInline").hidden));
-    if (!$("pendingInline").hidden) $("pendingInline").scrollIntoView({ behavior: "smooth" });
-  });
-  $("pendingClose").addEventListener("click", () => {
-    $("pendingInline").hidden = true;
-    $("pendingLink").setAttribute("aria-expanded", "false");
-  });
-  $("snapshotDownload").addEventListener("click", async () => {
-    const blob = await snapshotBlob();
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(blob);
-    link.download = `PACS_snapshot_${state.snapshotScope}_${state.payload.dashboard.date}.png`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-    $("snapshotMessage").textContent = "Image downloaded.";
-  });
-  $("snapshotShare").addEventListener("click", async () => {
-    const blob = await snapshotBlob();
-    const file = new File([blob], `PACS_snapshot_${state.snapshotScope}_${state.payload.dashboard.date}.png`, { type: "image/png" });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], text: snapshotText() });
-      return;
-    }
-    window.open(`https://wa.me/?text=${encodeURIComponent(snapshotText())}`, "_blank", "noopener");
-    $("snapshotMessage").textContent = "WhatsApp opened. Download the image to attach it.";
-  });
-  document.querySelectorAll(".snapshot-scope button").forEach(button => button.addEventListener("click", () => {
-    state.snapshotScope = button.dataset.scope;
-    document.querySelectorAll(".snapshot-scope button").forEach(item =>
-      item.classList.toggle("active", item.dataset.scope === state.snapshotScope));
-    renderSnapshot();
-  }));
-  $("operationsRefresh").addEventListener("click", async () => {
-    await loadEodData(true);
-    renderOperations($("operationsTitle").textContent === "EOD data" ? "eod" : "tickets");
-  });
-  document.querySelectorAll("#eodKpis button").forEach(button => button.addEventListener("click", () => {
-    state.eodBucket = state.eodBucket === button.dataset.bucket ? "all" : button.dataset.bucket;
-    renderOperations("eod");
-  }));
-  const activateCard = card => {
-    if (card.dataset.action === "audit") {
-      showMessage("Audit completion is included from the EOD/PACS audit source.");
-    } else if (card.dataset.action === "ekyc") {
-      chooseFilter("all");
-      state.sort = "high";
-      $("sortSelect").value = "high";
-      renderPacs();
-      showScreen("ekyc");
-      document.querySelector('[data-nav="ekyc"]').click();
-    } else if (card.dataset.action === "eod") {
-      document.querySelector('[data-nav="eod"]').click();
-    } else if (card.dataset.action === "tickets") {
-      document.querySelector('[data-nav="tickets"]').click();
-    }
-  };
-  document.querySelectorAll(".summary-card[data-action]").forEach(card => {
-    card.addEventListener("click", event => {
-      if (event.target.closest("a")) return;
-      activateCard(card);
-    });
-    card.addEventListener("keydown", event => {
-      if (event.key === "Enter" || event.key === " ") {
-        event.preventDefault();
-        activateCard(card);
-      }
-    });
-  });
-  document.querySelectorAll("[data-nav]").forEach(button => button.addEventListener("click", () => {
-    document.querySelectorAll("[data-nav]").forEach(item => {
-      item.classList.remove("active");
-      item.removeAttribute("aria-current");
-    });
-    button.classList.add("active");
-    button.setAttribute("aria-current", "page");
-    if (button.dataset.nav === "top") {
-      showScreen("dashboard");
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-    if (button.dataset.nav === "ekyc") {
-      chooseFilter("all");
-      showScreen("ekyc");
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-    if (button.dataset.nav === "eod" || button.dataset.nav === "tickets") {
-      showScreen(button.dataset.nav);
-      if (button.dataset.nav === "eod") state.eodBucket = "all";
-      renderOperations(button.dataset.nav);
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-  }));
+const esc = escapeHtml, n = formatNumber;
+const TARGET = 90, EOD_OK = 5;
+const TITLES = { audit: "Audit", eod: "EOD", ekyc: "e-KYC", tickets: "Tickets" };
 
-  window.addEventListener("online", () => loadDashboard("", true));
-  window.addEventListener("offline", () => setConnection(false));
+function showMessage(text) { $("message").textContent = text; $("message").hidden = !text; }
+
+const table = rows => {
+  const head = (rows && rows[0] || []).map(h => String(h).trim().toLowerCase());
+  return (rows || []).slice(1).filter(r => r.some(v => String(v).trim()))
+    .map(r => Object.fromEntries(head.map((h, i) => [h, String(r[i] ?? "").trim()])));
+};
+const short = name => name.replace(/\s*(PACS|C\.A\.C\.S)\s*$/i, "");
+
+// Each topic: headline, division counts, and one row per PACS or ticket with a pending flag.
+function topics() {
+  const eod = state.eod || {};
+  const B = table(eod.eod), T = table(eod.tickets), S = table(eod.status);
+  const byErp = Object.fromEntries(B.map(r => [r["erp id"], r]));
+  const ticketNote = erp => {
+    const list = T.filter(t => t["erp id"] === erp);
+    return list.length ? `Ticket pending (${list.length}): ${[...new Set(list.map(t => t.module))].join(", ")}` : "";
+  };
+  const out = {};
+  const make = (key, o) => {
+    const done = o.rows.filter(r => !r.pending).length;
+    const rank = d => ({ Nellore: 0, Kavali: 1 })[d] ?? 2;
+    const names = [...new Set(o.rows.map(r => r.div))].filter(Boolean).sort((a, b) => rank(a) - rank(b));
+    out[key] = { key, done, total: o.rows.length, pct: percentage(done, o.rows.length),
+      divs: names.map(d => { const list = o.rows.filter(r => r.div === d); const ok = list.filter(r => !r.pending).length; return [d, `${ok}/${list.length}`, percentage(ok, list.length)]; }), ...o };
+  };
+
+  if (S.length) {
+    const rows = S.map(r => {
+      const pending = !/^completed$/i.test(r.status);
+      const why = [r["reason for pendency"], ticketNote(r["pacs id"]), r["ticket no. if any"]].filter(Boolean).join(" · ");
+      return { name: r.pacs_name, div: r.division, pending, cells: [r.status, why || (pending ? "Reason not entered" : "")] };
+    });
+    make("audit", { rows, cols: ["Status", "Reason"] });
+    const count = {};
+    rows.filter(r => r.pending).forEach(r => count[r.cells[0]] = (count[r.cells[0]] || 0) + 1);
+    out.audit.big = `${out.audit.pct}%`;
+    out.audit.line = `${out.audit.done} of ${out.audit.total} complete · ${out.audit.total - out.audit.done} pending`;
+    out.audit.note = Object.entries(count).map(([k, v]) => `${v} ${k}`).join(" · ");
+  }
+
+  if (B.length) {
+    const rows = B.map(r => {
+      const days = Number(r["days eod pending"]) || 0;
+      return { name: r["pacs name"], div: r.division, pending: days > EOD_OK, order: -days,
+        cells: [r["dynamic eod date"], days, r["reasons for delay in eod"] || (days > EOD_OK ? ticketNote(r["erp id"]) : "")] };
+    }).sort((a, b) => a.order - b.order);
+    make("eod", { rows, cols: ["EOD date", "Days", "Reason"] });
+    out.eod.big = `${out.eod.pct}%`;
+    out.eod.line = `${out.eod.done} of ${out.eod.total} up to date · ${out.eod.total - out.eod.done} delayed`;
+    out.eod.note = `Up to date = ${EOD_OK} days or less · ${rows.filter(r => -r.order > 30).length} over 30 days`;
+  }
+
+  const dash = state.payload?.dashboard;
+  if (dash) {
+    const rows = dash.rows.map(modelRow).map(r => ({ name: short(r.name), div: r.div, order: r.reported ? r.pct : -1,
+      pending: !r.reported || r.pct < TARGET, m: r.total, k: r.ekyc,
+      cells: r.reported ? [r.total, r.ekyc, r.total - r.ekyc, `${r.pct}%`] : ["-", "-", "-", "Not uploaded"] }))
+      .sort((a, b) => a.order - b.order);
+    make("ekyc", { rows, cols: ["Members", "Done", "Balance", "%"] });
+    const sum = (list, key) => list.reduce((s, r) => s + r[key], 0);
+    const members = sum(rows, "m"), done = sum(rows, "k");
+    out.ekyc.pct = percentage(done, members);
+    out.ekyc.big = `${out.ekyc.pct}%`;
+    out.ekyc.line = `${n(done)} of ${n(members)} members · ${n(members - done)} pending`;
+    out.ekyc.divs = ["Nellore", "Kavali"].map(d => { const l = rows.filter(r => r.div === d); const p = percentage(sum(l, "k"), sum(l, "m")); return [d, `${p}%`, p]; });
+    const notIn = rows.filter(r => r.order < 0).length;
+    out.ekyc.note = `${out.ekyc.done} of ${out.ekyc.total} PACS reached ${TARGET}%${notIn ? ` · ${notIn} not uploaded` : ""}`;
+  }
+
+  if (eod.tickets) {
+    const rows = T.map(t => ({ name: byErp[t["erp id"]]?.["pacs name"] || t["pacs name"], div: byErp[t["erp id"]]?.division || "",
+      pending: /beyond/i.test(t["sla status"]), subject: t.subject,
+      cells: [t["ticket id"], t.module, t.status, t["sla status"]] }))
+      .sort((a, b) => b.pending - a.pending);
+    const late = rows.filter(r => r.pending).length;
+    out.tickets = { key: "tickets", rows, cols: ["Ticket", "Module", "Status", "SLA"], done: rows.length - late, total: rows.length,
+      pct: percentage(late, rows.length), big: String(rows.length), line: `open tickets · ${late} beyond SLA`,
+      note: `${new Set(rows.map(r => r.name)).size} PACS`,
+      divs: ["Nellore", "Kavali"].map(d => { const c = rows.filter(r => r.div === d).length; return [d, c, percentage(c, rows.length)]; }) };
+  }
+  return out;
+}
+
+const PENDING_LABEL = { audit: "Pending", eod: "Delayed", ekyc: `Below ${TARGET}%`, tickets: "Beyond SLA" };
+
+function cards(t) {
+  return `<div class="cards">${Object.keys(TITLES).map(key => {
+    const d = t[key];
+    if (!d) return `<article class="card"><h2>${TITLES[key]}</h2><p class="muted">Loading…</p></article>`;
+    return `<a class="card ${key}" href="#${key}"><h2>${TITLES[key]}<i>›</i></h2><strong>${d.big}</strong><p>${d.line}</p>
+      <div class="meter"><i style="width:${Math.min(d.pct, 100)}%"></i></div>
+      <ul>${d.divs.map(([name, v]) => `<li><span>${name}</span><b>${v}</b></li>`).join("")}</ul><p class="muted">${esc(d.note)}</p></a>`;
+  }).join("")}</div>`;
+}
+
+const shown = d => d.rows.filter(r => (state.only !== "pending" || r.pending) && (!state.div || r.div === state.div) &&
+  r.name.toLowerCase().includes(state.q));
+
+function listHtml(d) {
+  const rows = shown(d);
+  if (!rows.length) return `<p class="muted">Nothing here.</p>`;
+  return rows.map(r => {
+    const facts = d.cols.map((c, i) => r.cells[i] === "" ? "" : `<span><small>${c}</small>${esc(typeof r.cells[i] === "number" ? n(r.cells[i]) : r.cells[i])}</span>`).join("");
+    const top = `<h3>${esc(r.name)} <em>${esc(r.div)}</em></h3><div class="facts">${facts}</div>`;
+    return r.subject ? `<details class="row"><summary>${top}</summary><p>${esc(r.subject)}</p></details>` : `<article class="row">${top}</article>`;
+  }).join("");
+}
+
+function planHtml() {
+  const plan = state.payload?.actionPlan;
+  if (!plan || plan.empty) return "";
+  const sum = key => plan.rows.reduce((s, r) => s + r[key], 0);
+  const balance = plan.rows.reduce((s, r) => s + Math.max(0, r.target - r.done), 0);
+  return `<p class="plan">Target ${percentage(sum("target"), sum("m"))}% by 07-01-2027 · achieved <b>${percentage(sum("done"), sum("m"))}%</b> · balance <b>${n(balance)}</b></p>`;
+}
+
+function detail(d) {
+  const tabs = [["pending", `${PENDING_LABEL[d.key]} (${d.rows.filter(r => r.pending).length})`], ["all", `All (${d.total})`]];
+  return `<div class="bar"><a href="#home">‹ Back</a><h2>${TITLES[d.key]}</h2></div><p><b>${d.big}</b> ${d.line}</p>${d.key === "ekyc" ? planHtml() : ""}
+    <div class="chips">${tabs.map(([v, l]) => `<button type="button" data-only="${v}" class="${state.only === v ? "active" : ""}">${l}</button>`).join("")}</div>
+    <div class="tools"><select id="div"><option value="">All divisions</option>${d.divs.map(([x]) => `<option ${state.div === x ? "selected" : ""}>${x}</option>`).join("")}</select>
+    <input id="q" type="search" placeholder="Search PACS" value="${esc(state.q)}"></div><div id="list">${listHtml(d)}</div>`;
+}
+
+const REPORTS = { summary: "Daily summary", ...TITLES };
+function reportsHtml() {
+  return `<h2>Reports</h2>${Object.entries(REPORTS).map(([key, title]) => `<article class="report"><h3>${title}</h3><div>
+    ${[["wa", "WhatsApp"], ["png", "Image"], ["pdf", "PDF"], ["xlsx", "Excel"]].map(([a, l]) => `<button type="button" class="${a}" data-report="${key}" data-as="${a}">${l}</button>`).join("")}</div></article>`).join("")}
+    <article class="report"><h3>e-KYC poster</h3><select id="scope"><option value="district">District</option><option>Nellore</option><option>Kavali</option></select>
+    <div><button type="button" class="wa" data-poster="wa">WhatsApp</button><button type="button" data-poster="png">Image</button></div></article>`;
+}
+
+const dateText = () => state.payload?.dashboard?.date || "";
+
+// One report = title, summary lines and a table. Images carry only the pending rows; PDF and Excel carry all.
+function report(key, all) {
+  const t = topics();
+  if (key === "summary") {
+    const list = Object.keys(TITLES).filter(k => t[k]);
+    return { title: "PACS daily summary", lines: [], head: ["Item", "Status", "Details", "Nellore", "Kavali"],
+      rows: list.map(k => [TITLES[k], t[k].big, t[k].line, ...["Nellore", "Kavali"].map(d => (t[k].divs.find(x => x[0] === d) || [])[1] ?? "-")]) };
+  }
+  const d = t[key];
+  if (!d) return null;
+  const rows = d.rows.filter(r => all || r.pending);
+  return { title: `${TITLES[key]} report${all ? "" : ` – ${PENDING_LABEL[key].toLowerCase()}`}`,
+    lines: [`${d.big} ${d.line}`, d.divs.map(([x, v]) => `${x} ${v}`).join("   ")],
+    head: ["S.No", "PACS", "Division", ...d.cols], rows: rows.map((r, i) => [i + 1, r.name, r.div, ...r.cells]) };
+}
+
+function draw(rep) {
+  const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d");
+  ctx.font = "22px Arial";
+  const width = rep.head.map((h, i) => Math.min(520, Math.max(...[h, ...rep.rows.map(r => r[i])].map(v => ctx.measureText(String(v)).width)) + 28));
+  const W = Math.max(900, width.reduce((a, b) => a + b, 0) + 40), top = 150 + rep.lines.length * 34;
+  canvas.width = W; canvas.height = top + (rep.rows.length + 1) * 40 + 30;
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, canvas.height);
+  ctx.fillStyle = "#08702f"; ctx.fillRect(0, 0, W, 108);
+  ctx.fillStyle = "#fff"; ctx.font = "bold 22px Arial"; ctx.fillText("COOPERATION DEPARTMENT, SPSR NELLORE", 20, 36);
+  ctx.font = "bold 32px Arial"; ctx.fillText(`${rep.title} · ${dateText()}`, 20, 84);
+  ctx.fillStyle = "#14231a"; ctx.font = "bold 24px Arial";
+  rep.lines.forEach((l, i) => ctx.fillText(l, 20, 148 + i * 34));
+  const scale = Math.min(1, (W - 40) / width.reduce((a, b) => a + b, 0));
+  [rep.head, ...rep.rows].forEach((row, y) => {
+    const at = top + y * 40;
+    ctx.fillStyle = y ? (y % 2 ? "#fff" : "#f1f7f3") : "#dcece2"; ctx.fillRect(20, at, W - 40, 40);
+    ctx.fillStyle = "#14231a"; ctx.font = y ? "22px Arial" : "bold 22px Arial";
+    let x = 20;
+    row.forEach((v, i) => { ctx.fillText(String(v), x + 12, at + 28, width[i] * scale - 16); x += width[i] * scale; });
+  });
+  return canvas;
+}
+
+function save(blob, name) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+async function sendImage(canvas, name, text, share) {
+  const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+  if (!share) return save(blob, name);
+  const files = [new File([blob], name, { type: "image/png" })];
+  if (navigator.canShare?.({ files })) return navigator.share({ files, text }).catch(() => {});
+  save(blob, name);
+  window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener");
+  showMessage("Image downloaded. Attach it in WhatsApp.");
+}
+
+const loadScript = src => new Promise((ok, no) => {
+  const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s);
+});
+
+async function runReport(key, as) {
+  const rep = report(key, as === "pdf" || as === "xlsx");
+  if (!rep) return showMessage("Data is still loading.");
+  const name = `${REPORTS[key].replace(/\s+/g, "_")}_${dateText()}`;
+  if (as === "wa" || as === "png") return sendImage(draw(rep), `${name}.png`, [`PACS ${REPORTS[key]} – ${dateText()}`, ...rep.lines].join("\n"), as === "wa");
+  if (as === "xlsx") {
+    if (!window.XLSX) await loadScript("vendor/xlsx.full.min.js");
+    const sheet = XLSX.utils.aoa_to_sheet([[`${rep.title} – ${dateText()}`], ...rep.lines.map(l => [l]), [], rep.head, ...rep.rows]);
+    sheet["!cols"] = rep.head.map((h, i) => ({ wch: Math.min(60, Math.max(8, ...[h, ...rep.rows.map(r => r[i])].map(v => String(v).length + 2))) }));
+    const book = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(book, sheet, "Report");
+    return XLSX.writeFile(book, `${name}.xlsx`);
+  }
+  $("print").innerHTML = `<h3>COOPERATION DEPARTMENT, SPSR NELLORE</h3><h4>${rep.title} – ${dateText()}</h4>${rep.lines.map(l => `<p>${esc(l)}</p>`).join("")}
+    <table><thead><tr>${rep.head.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rep.rows.map(r => `<tr>${r.map(v => `<td>${esc(v)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+  const title = document.title; document.title = name; window.print(); document.title = title;
+}
+
+const page = () => TITLES[location.hash.slice(1)] || location.hash === "#reports" ? location.hash.slice(1) : "home";
+
+function render() {
+  const at = page(), t = topics();
+  $("view").innerHTML = at === "home" ? cards(t) : at === "reports" ? reportsHtml() : t[at] ? detail(t[at]) : `<p class="muted">Loading…</p>`;
+  $("reportDate").textContent = dateText() ? `As on ${dateText()}` : "Latest report";
+  if (dateText()) $("reportDateInput").value = dateText().split("-").reverse().join("-");
+  document.querySelectorAll(".bottom-nav a").forEach(a => a.classList.toggle("active", a.hash === (at === "reports" ? "#reports" : "#home")));
+}
+
+async function load(date = "") {
+  $("refreshButton").classList.add("loading");
+  let failed = false;
+  // Each request shows its figures as soon as it arrives.
+  await Promise.all([
+    requestJsonp("dashboard", date).then(p => { state.payload = p; }),
+    requestJsonp("eod").then(r => { state.eod = r.eod; })
+  ].map(job => job.then(() => { if (!busy()) render(); }).catch(() => { failed = true; })));
+  $("refreshButton").classList.remove("loading");
+  $("connectionStatus").textContent = failed ? "Offline · saved data" : "Live data";
+  $("connectionStatus").className = `status ${failed ? "offline" : "online"}`;
+  showMessage(failed ? "Live data is unavailable. Showing the last saved report." : state.payload?.dashboard.note || "");
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify({ payload: state.payload, eod: state.eod })); } catch {}
+}
+const busy = () => document.activeElement?.id === "q";
+
+function init() {
+  try { Object.assign(state, JSON.parse(localStorage.getItem(CACHE_KEY)) || {}); } catch {}
+  addEventListener("hashchange", () => { Object.assign(state, { only: "pending", div: "", q: "" }); render(); scrollTo(0, 0); });
+  $("refreshButton").addEventListener("click", () => load());
+  $("reportDateInput").addEventListener("change", e => load(e.target.value.split("-").reverse().join("-")));
+  $("view").addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.only) { state.only = b.dataset.only; render(); }
+    if (b.dataset.report) runReport(b.dataset.report, b.dataset.as).catch(() => showMessage("Report failed. Try again."));
+    if (b.dataset.poster) {
+      if (!state.payload) return;
+      state.snapshotScope = $("scope").value;
+      renderSnapshot();
+      sendImage($("snapshotCanvas"), `eKYC_${state.snapshotScope}_${dateText()}.png`, snapshotText(), b.dataset.poster === "wa");
+    }
+  });
+  $("view").addEventListener("input", e => {
+    if (e.target.id !== "q" && e.target.id !== "div") return;
+    state[e.target.id] = e.target.id === "q" ? e.target.value.trim().toLowerCase() : e.target.value;
+    $("list").innerHTML = listHtml(topics()[page()]);
+  });
   window.addEventListener("beforeinstallprompt", event => {
     event.preventDefault();
     state.installPrompt = event;
@@ -767,35 +460,9 @@ function init() {
   window.addEventListener("appinstalled", () => {
     $("installButton").hidden = true;
   });
-  const openPlan = open => {
-    $("apCard").setAttribute("aria-expanded", String(open));
-    $("actionPlanPanel").hidden = !open;
-    if (open) $("actionPlanPanel").scrollIntoView({ behavior: "smooth" });
-  };
-  $("apCard").addEventListener("click", () => openPlan($("apCard").getAttribute("aria-expanded") !== "true"));
-  $("apClose").addEventListener("click", () => openPlan(false));
-  ["apDivToggle", "apTypeToggle"].forEach(id => $(id).addEventListener("click", event => {
-    const button = event.target.closest("button");
-    if (!button || !state.payload) return;
-    apView[id === "apDivToggle" ? "div" : "type"] = button.dataset.v;
-    $(id).querySelectorAll("button").forEach(item => item.classList.toggle("active", item === button));
-    renderActionPlan();
-  }));
-  trackNavigationViewport();
-  $("pendingInline").hidden = true;
-  showScreen("dashboard");
-
-  const saved = readSavedPayload();
-  if (saved) { state.payload = saved; setConnection(navigator.onLine); render(); }
-  loadDashboard().catch(error => showMessage(error.message, true));
-  setInterval(async () => {
-    if (document.hidden || !navigator.onLine || $("refreshButton").classList.contains("loading")) return;
-    if (state.eod) await loadEodData(true).catch(() => {});
-    await loadDashboard("", true).catch(() => {});
-    if (!$("operationsSection").hidden) {
-      renderOperations($("operationsTitle").textContent === "EOD data" ? "eod" : "tickets");
-    }
-  }, 15 * 60 * 1000);
+  render();
+  load();
+  setInterval(() => { if (!document.hidden && navigator.onLine) load(); }, 15 * 60 * 1000);
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(console.error);
 }
 

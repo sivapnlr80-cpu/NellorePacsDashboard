@@ -28,182 +28,25 @@
   </header>
 
   <main>
-    <section class="report-bar dashboard-only">
+    <section class="toolbar">
       <div>
         <span id="connectionStatus" class="status">Connecting…</span>
         <strong id="reportDate">Latest report</strong>
       </div>
-      <div class="report-actions">
-        <label class="date-control">
-          <span>Date</span>
-          <input id="reportDateInput" type="date">
-        </label>
-        <button id="refreshButton" class="refresh" type="button" aria-label="Refresh dashboard">↻</button>
+      <div class="toolbar-actions">
+        <label class="date-field"><span>Date</span><input id="reportDateInput" type="date"></label>
+        <button id="refreshButton" class="icon-button" type="button" aria-label="Refresh dashboard">↻</button>
       </div>
     </section>
-
     <p id="message" class="message" role="status" hidden></p>
-
-    <section class="summary-grid dashboard-only" aria-label="Dashboard KPIs">
-      <article class="summary-card blue" data-action="ekyc" role="button" tabindex="0" aria-label="Open e-KYC dashboard">
-        <span>e-KYC completed</span>
-        <strong id="ekycValue">—</strong>
-        <small id="ekycDetail">members completed</small>
-        <div class="meter"><i id="ekycMeter"></i></div>
-      </article>
-      <article class="summary-card green" data-action="eod" role="button" tabindex="0" aria-label="Open EOD dashboard">
-        <span>EOD up to date</span>
-        <strong id="eodDashboardValue">—</strong>
-        <small id="eodDashboardDetail">PACS with zero pending days</small>
-        <div class="meter"><i id="eodDashboardMeter"></i></div>
-      </article>
-      <article class="summary-card amber" data-action="audit" role="button" tabindex="0" aria-label="View audit KPI">
-        <span>Audit completed</span>
-        <strong id="auditDashboardValue">—</strong>
-        <small id="auditDashboardDetail">Out of 72 ePACS</small>
-        <div class="meter"><i id="auditDashboardMeter"></i></div>
-      </article>
-      <article class="summary-card red" data-action="tickets" role="button" tabindex="0" aria-label="Open Tickets dashboard">
-        <span>Open tickets</span>
-        <strong id="ticketsDashboardValue">—</strong>
-        <small id="ticketsDashboardDetail">ticket records</small>
-        <div class="meter"><i id="ticketsDashboardMeter"></i></div>
-      </article>
-    </section>
-    <button id="pendingLink" class="pending-trigger dashboard-only" type="button" aria-expanded="false">
-      <span>Pending eKYC uploads</span><strong id="pendingValue">—</strong>
-      <small id="pendingDetail"></small><b>View division-wise list ↓</b>
-    </button>
-    <section id="pendingInline" class="panel dashboard-only" hidden>
-      <div class="section-heading">
-        <div><span>PENDING UPLOADS</span><h2 id="pendingInlineTitle">Division-wise PACS</h2></div>
-        <button id="pendingClose" class="snapshot-button" type="button">Close</button>
-      </div>
-      <div id="pendingInlineList" class="pacs-list"></div>
-    </section>
-
-    <button id="apCard" class="ap-card dashboard-only" type="button" aria-expanded="false" aria-controls="actionPlanPanel" hidden>
-      <span class="ap-card-kpi"><span>eKYC Target &amp; Achievement</span><strong id="apCardValue">—</strong><small id="apCardDetail"></small></span>
-      <b class="ap-card-tag">Action Plan ›</b>
-    </button>
-    <section id="actionPlanPanel" class="panel ap-panel" hidden>
-      <div class="section-heading">
-        <div><span>ACTION PLAN &amp; ACHIEVEMENT</span><h2>Target 90% by 07-01-2027</h2><small id="apAsOn"></small></div>
-        <button id="apClose" class="snapshot-button" type="button">Close</button>
-      </div>
-      <div class="snapshot-scope ap-toggle" id="apDivToggle" role="group" aria-label="Area">
-        <button type="button" data-v="All" class="active">District</button><button type="button" data-v="Nellore">Nellore</button><button type="button" data-v="Kavali">Kavali</button>
-      </div>
-      <div class="snapshot-scope ap-toggle" id="apTypeToggle" role="group" aria-label="PACS type">
-        <button type="button" data-v="All" class="active">All PACS</button><button type="button" data-v="Affiliated">Affiliated</button><button type="button" data-v="Ceded">Ceded</button>
-      </div>
-      <div class="summary-grid" id="apKpis" aria-label="Action plan KPIs"></div>
-      <h3 class="ap-h">Top 5 - least performance</h3>
-      <ol id="apLeast" class="ap-least"></ol>
-    </section>
-
-    <section class="panel snapshot-panel dashboard-only">
-      <div class="section-heading">
-        <div class="snapshot-heading">
-          <span>VOTERS &amp; e-KYC PROGRESS</span>
-          <div class="snapshot-scope" role="group" aria-label="Snapshot scope">
-            <button type="button" data-scope="district" class="active">District</button>
-            <button type="button" data-scope="Nellore">Nellore</button>
-            <button type="button" data-scope="Kavali">Kavali</button>
-          </div>
-        </div>
-        <button id="snapshotShare" class="snapshot-button" type="button">↗ Share</button>
-      </div>
-      <canvas id="snapshotCanvas" width="1080" height="1500" aria-label="Voter and e-KYC progress snapshot for WhatsApp"></canvas>
-      <div class="snapshot-actions">
-        <button id="snapshotDownload" type="button">Download image</button>
-        <span id="snapshotMessage" role="status"></span>
-      </div>
-    </section>
-
-    <section class="panel division-comparison dashboard-only">
-      <div class="section-heading">
-        <div><span>DIVISION-WISE PROGRESS</span><h2>Nellore &amp; Kavali</h2></div>
-      </div>
-      <div id="divisionComparison" class="division-comparison-grid"></div>
-    </section>
-
-    <section id="pacsSection" class="panel ekyc-only" hidden>
-      <div class="section-heading">
-        <div>
-          <span>PACS PERFORMANCE</span>
-          <h2 id="listTitle">All PACS</h2>
-        </div>
-        <select id="sortSelect" aria-label="Sort PACS">
-          <option value="low">Lowest first</option>
-          <option value="high">Highest first</option>
-          <option value="name">Name A–Z</option>
-        </select>
-      </div>
-      <div class="summary-grid ekyc-kpis" aria-label="eKYC KPIs">
-        <article class="summary-card green"><span>Reported PACS</span><strong id="ekycReportedKpi">—</strong><small id="ekycReportedDetail"></small></article>
-        <article class="summary-card blue"><span>eKYC Done</span><strong id="ekycDoneKpi">—</strong><small id="ekycDoneDetail"></small></article>
-        <article class="summary-card amber"><span>Eligible Voters</span><strong id="eligibleKpi">—</strong><small id="eligibleDetail"></small></article>
-        <article class="summary-card red"><span>Pending eKYC</span><strong id="pendingEkycKpi">—</strong><small id="pendingEkycDetail"></small></article>
-      </div>
-      <div class="filters" role="group" aria-label="Filter PACS">
-        <button class="filter active" type="button" data-filter="all">All</button>
-        <button class="filter" type="button" data-filter="pending">Pending</button>
-        <button class="filter" type="button" data-filter="Nellore">Nellore</button>
-        <button class="filter" type="button" data-filter="Kavali">Kavali</button>
-      </div>
-      <label class="search">
-        <span>⌕</span>
-        <input id="searchInput" type="search" placeholder="Search PACS name">
-      </label>
-      <div id="pacsList" class="pacs-list">
-        <div class="loading-skeleton"></div>
-        <div class="loading-skeleton"></div>
-        <div class="loading-skeleton"></div>
-      </div>
-    </section>
-
-    <section id="operationsSection" class="panel operations-panel" hidden>
-      <div class="section-heading">
-        <div>
-          <span>OPERATIONS</span>
-          <h2 id="operationsTitle">EOD</h2>
-        </div>
-        <button id="operationsRefresh" class="snapshot-button" type="button">↻ Refresh</button>
-      </div>
-      <div id="eodKpis" class="eod-kpis" hidden aria-label="EOD status summary">
-        <button type="button" data-bucket="current"><span>Up to date</span><strong id="eodCurrent">—</strong></button>
-        <button type="button" data-bucket="1-5"><span>1–5 days</span><strong id="eodOneFive">—</strong></button>
-        <button type="button" data-bucket="6-10"><span>6–10 days</span><strong id="eodSixThirty">—</strong></button>
-        <button type="button" data-bucket="30+"><span>Over 30 days</span><strong id="eodOverThirty">—</strong></button>
-      </div>
-      <p id="operationsStatus" class="data-status">Loading data…</p>
-      <div class="mobile-table-wrap">
-        <table id="operationsTable"></table>
-      </div>
-    </section>
+    <div id="view"></div>
+    <canvas id="snapshotCanvas" width="1080" height="1500" hidden></canvas>
   </main>
-
   <nav class="bottom-nav">
-    <button type="button" data-nav="top" class="active" aria-current="page" aria-label="Dashboard">▦<span>Dashboard</span></button>
-    <button type="button" data-nav="ekyc" aria-label="eKYC">✓<span>eKYC</span></button>
-    <button type="button" data-nav="eod" aria-label="EOD">⚑<span>EOD</span></button>
-    <button type="button" data-nav="tickets" aria-label="Tickets">▤<span>Tickets</span></button>
+    <a href="#home" class="active">▦<span>Dashboard</span></a>
+    <a href="#reports">⇩<span>Reports</span></a>
   </nav>
-
-  <template id="pacsTemplate">
-    <article class="pacs-card">
-      <div class="pacs-top">
-        <div>
-          <h3></h3>
-          <span class="division"></span>
-        </div>
-        <strong class="percent"></strong>
-      </div>
-      <div class="pacs-meter"><i></i></div>
-      <div class="pacs-stats"><span></span><span></span><span></span></div>
-    </article>
-  </template>
+  <div id="print"></div>
   <script src="app.js"></script>
 </body>
 </html>
