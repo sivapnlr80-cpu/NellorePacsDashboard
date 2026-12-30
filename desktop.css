@@ -50,3 +50,8 @@ main { max-width: 1280px; margin: 0 auto; padding: 0 16px; }
 @media (max-width: 800px) { .cards, .reports { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .toolbar { flex-direction: row; flex-wrap: nowrap; justify-content: space-between; align-items: center; } .toolbar > div:first-child { flex: 1; }
 body.embed .app-header, body.embed .tabs a[target] { display: none; }
+.buckets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0; }
+.buckets > * { border: 1px solid var(--line); border-radius: 10px; background: #f3f9fd; padding: 6px 4px; text-align: center; }
+.buckets b { display: block; font-size: 20px; color: #0369a1; } .buckets small { display: block; font-size: 11px; color: var(--muted); }
+.card .buckets { grid-template-columns: repeat(2, 1fr); }
+.buckets button { cursor: pointer; } .buckets button.active { outline: 2px solid #0ea5e9; background: #e0f2fe; }

@@ -1,6 +1,6 @@
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyP76tfLHwEEQFjD7PbMl5AntE7Ve2dWr5NElHurIDS_DLeUh9wAYLoDgB_sqM-dQlJ/exec";
 const CACHE_KEY = "pacsDashboardDataV2";
-const state = { payload: null, eod: null, snapshotScope: "district", only: "pending", div: "", q: "" };
+const state = { payload: null, eod: null, snapshotScope: "district", only: "pending", div: "", q: "", bucket: "" };
 const $ = id => document.getElementById(id);
 function formatNumber(value) {
   return new Intl.NumberFormat("en-IN").format(Number(value) || 0);
@@ -160,6 +160,10 @@ function escapeHtml(value) {
 
 const esc = escapeHtml, n = formatNumber;
 const TARGET = 90, EOD_OK = 5;
+const BUCKETS = { today: ["EOD as on date", d => d === 0], two: ["1–2 days", d => d >= 1 && d <= 2], six: ["3–6 days", d => d >= 3 && d <= 6], month: ["Over 30 days", d => d > 30] };
+const inBucket = (r, key) => BUCKETS[key][1](r.cells[1]);
+const bucketTiles = (d, tag) => `<div class="buckets">${Object.entries(BUCKETS).map(([key, [label]]) =>
+  `<${tag} ${tag === "button" ? `type="button" data-bucket="${key}"` : ""} class="${tag === "button" && state.bucket === key ? "active" : ""}"><b>${d.rows.filter(r => inBucket(r, key)).length}</b><small>${label}</small></${tag}>`).join("")}</div>`;
 const TITLES = { audit: "Audit", eod: "EOD", ekyc: "e-KYC", tickets: "Tickets" };
 
 function showMessage(text) { $("message").textContent = text; $("message").hidden = !text; }
@@ -258,11 +262,11 @@ function cards(t) {
     if (!d) return `<article class="card"><h2>${TITLES[key]}</h2><p class="muted">Loading…</p></article>`;
     return `<a class="card ${key} ${key === selected() ? "on" : ""}" href="#${key}"><h2>${TITLES[key]}<i>›</i></h2><strong>${d.big}</strong><p>${d.line}</p>
       <div class="meter"><i style="width:${Math.min(d.pct, 100)}%"></i></div>
-      <ul>${d.divs.map(([name, v]) => `<li><span>${name}</span><b>${v}</b></li>`).join("")}</ul><p class="muted">${esc(d.note)}</p></a>`;
+      <ul>${d.divs.map(([name, v]) => `<li><span>${name}</span><b>${v}</b></li>`).join("")}</ul>${key === "eod" ? bucketTiles(d, "span") : `<p class="muted">${esc(d.note)}</p>`}</a>`;
   }).join("")}</div>`;
 }
 
-const shown = d => d.rows.filter(r => (state.only !== "pending" || r.pending) && (!state.div || r.div === state.div) &&
+const shown = d => d.rows.filter(r => (state.bucket ? inBucket(r, state.bucket) : state.only !== "pending" || r.pending) && (!state.div || r.div === state.div) &&
   r.name.toLowerCase().includes(state.q));
 
 function listHtml(d) {
@@ -284,8 +288,8 @@ function planHtml() {
 
 function detail(d) {
   const tabs = [["pending", `${PENDING_LABEL[d.key]} (${d.rows.filter(r => r.pending).length})`], ["all", `All (${d.total})`]];
-  return `<section class="detail"><div class="bar"><h2>${TITLES[d.key]}</h2><span><b>${d.big}</b> ${d.line}</span></div>${d.key === "ekyc" ? planHtml() : ""}
-    <div class="controls"><div class="chips">${tabs.map(([v, l]) => `<button type="button" data-only="${v}" class="${state.only === v ? "active" : ""}">${l}</button>`).join("")}</div>
+  return `<section class="detail"><div class="bar"><h2>${TITLES[d.key]}</h2><span><b>${d.big}</b> ${d.line}</span></div>${d.key === "ekyc" ? planHtml() : ""}${d.key === "eod" ? bucketTiles(d, "button") : ""}
+    <div class="controls"><div class="chips">${tabs.map(([v, l]) => `<button type="button" data-only="${v}" class="${!state.bucket && state.only === v ? "active" : ""}">${l}</button>`).join("")}</div>
     <div class="tools"><select id="div"><option value="">All divisions</option>${d.divs.map(([x]) => `<option ${state.div === x ? "selected" : ""}>${x}</option>`).join("")}</select>
     <input id="q" type="search" placeholder="Search PACS" value="${esc(state.q)}"></div></div><div id="list">${listHtml(d)}</div></section>`;
 }
@@ -407,13 +411,14 @@ const busy = () => document.activeElement?.id === "q";
 
 function init() {
   try { Object.assign(state, JSON.parse(localStorage.getItem(CACHE_KEY)) || {}); } catch {}
-  addEventListener("hashchange", () => { Object.assign(state, { only: "pending", div: "", q: "" }); render(); });
+  addEventListener("hashchange", () => { Object.assign(state, { only: "pending", div: "", q: "", bucket: "" }); render(); });
   $("refreshButton").addEventListener("click", () => load());
   $("reportDateInput").addEventListener("change", e => load(e.target.value.split("-").reverse().join("-")));
   $("view").addEventListener("click", e => {
     const b = e.target.closest("button");
     if (!b) return;
-    if (b.dataset.only) { state.only = b.dataset.only; render(); }
+    if (b.dataset.only) { Object.assign(state, { only: b.dataset.only, bucket: "" }); render(); }
+    if (b.dataset.bucket) { state.bucket = state.bucket === b.dataset.bucket ? "" : b.dataset.bucket; render(); }
     if (b.dataset.report) runReport(b.dataset.report, b.dataset.as).catch(() => showMessage("Report failed. Try again."));
     if (b.dataset.poster) {
       if (!state.payload) return;
