@@ -197,7 +197,7 @@ function topics() {
     const rows = [...S, ...added].filter(r => !/kandukur/i.test(r.division)).map(r => {
       const pending = !/^completed$/i.test(r.status);
       const why = [r["reason for pendency"], ticketNote(r["pacs id"]), r["ticket no. if any"]].filter(Boolean).join(" · ");
-      return { name: r.pacs_name, div: r.division, pending, cells: [r.status, why || (pending ? "Reason not entered" : "")] };
+      return { name: r.pacs_name, div: r.division, pending, cells: [r.status, why] };
     });
     make("audit", { rows, cols: ["Status", "Reason"] });
     const count = {};
