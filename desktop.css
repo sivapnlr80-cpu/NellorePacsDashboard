@@ -69,3 +69,13 @@ body.embed .app-header, body.embed .tabs a[target] { display: none; }
 .types-row button { text-align: left; border: 1px solid var(--line); border-radius: 10px; background: #fffaf0; padding: 8px 12px; cursor: pointer; }
 .types-row button.active { outline: 2px solid #f59e0b; } .types-row b, .types-row small { display: block; } .types-row b { font-size: 18px; } .types-row small { color: var(--muted); }
 .types-row i { display: block; height: 7px; background: var(--line); border-radius: 9px; margin-top: 6px; } .types-row u { display: block; height: 100%; background: #f59e0b; border-radius: 9px; }
+.gov { display: none; }
+body.embed .gov { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 24px; padding: 14px; margin-bottom: 10px; background: #fff; border-top: 8px solid; border-image: linear-gradient(90deg, #ff9933 33%, #fff 33% 66%, #138808 66%) 1; }
+.gov > div { flex: 1; min-width: 240px; } .gov h1, .gov h2, .gov p { margin: 0; }
+.gov h1 { font: 800 clamp(20px, 4vw, 38px)/1.05 Georgia, serif; color: #1f9d55; }
+.gov h2 { font: 800 clamp(13px, 2.2vw, 22px) Georgia, serif; letter-spacing: 2px; color: #0b2a6f; }
+.gov i { display: block; width: 190px; height: 4px; margin: 8px 0; background: linear-gradient(90deg, #ff9933 33%, #0b2a6f 33% 66%, #138808 66%); }
+.gov p { font-size: 11px; font-weight: 700; text-transform: uppercase; color: #c2410c; }
+.gov figure { margin: 0; text-align: center; font-size: 10px; color: #7a1f2b; }
+.gov figure img { height: 100px; border-radius: 8px; display: block; margin: 0 auto 4px; }
+.gov-logo { width: min(140px, 28vw); } .gov-iyc { height: 84px; }
